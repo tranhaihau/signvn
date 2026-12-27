@@ -1,0 +1,3938 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="description" content="SignVN — Ứng dụng web ký hợp đồng điện tử trực tiếp trên trình duyệt, hỗ trợ PDF, Word, Excel, Ảnh, đóng dấu thời gian thực và khóa bảo mật 1 lần." />
+  <title>SignVN — Ký Hợp Đồng Điện Tử Trực Tuyến</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-page: #f1f5f9;
+      --bg-surface: #ffffff;
+      --bg-subtle: #f8fafc;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --brand: #1d4ed8;
+      --brand-hover: #1e40af;
+      --brand-soft: #eff6ff;
+      --brand-border: #bfdbfe;
+      --success: #047857;
+      --success-bg: #ecfdf5;
+      --success-border: #a7f3d0;
+      --warning: #b45309;
+      --warning-bg: #fffbeb;
+      --warning-border: #fde68a;
+      --danger: #dc2626;
+      --danger-bg: #fef2f2;
+      --danger-border: #fecaca;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
+      --shadow-md: 0 6px 20px rgba(15, 23, 42, 0.08);
+      --shadow-lg: 0 18px 40px rgba(15, 23, 42, 0.16);
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: var(--font-sans);
+      background: var(--bg-page);
+      color: var(--text-primary);
+      line-height: 1.5;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Header */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .header-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--text-primary);
+    }
+
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: var(--brand);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      box-shadow: 0 2px 8px rgba(29, 78, 216, 0.28);
+    }
+
+    .brand-text h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+    }
+
+    .brand-text span {
+      display: block;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    /* Stepper */
+    .stepper {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      padding: 4px;
+      border-radius: 999px;
+    }
+
+    .step-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      transition: all 0.2s ease;
+      white-space: nowrap;
+    }
+
+    .step-num {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--border);
+      color: var(--text-secondary);
+      display: inline-grid;
+      place-items: center;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .step-item.active {
+      background: var(--brand);
+      color: #fff;
+    }
+
+    .step-item.active .step-num {
+      background: rgba(255, 255, 255, 0.22);
+      color: #fff;
+    }
+
+    .step-item.done {
+      background: var(--success-bg);
+      color: var(--success);
+    }
+
+    .step-item.done .step-num {
+      background: var(--success);
+      color: #fff;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 9px 14px;
+      border-radius: var(--radius-sm);
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 600;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      white-space: nowrap;
+      min-height: 40px;
+      user-select: none;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn-primary {
+      background: var(--brand);
+      color: #fff;
+      box-shadow: 0 2px 6px rgba(29, 78, 216, 0.22);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--brand-hover);
+    }
+
+    .btn-success {
+      background: var(--success);
+      color: #fff;
+      box-shadow: 0 2px 6px rgba(4, 120, 87, 0.22);
+    }
+
+    .btn-success:hover:not(:disabled) {
+      background: #065f46;
+    }
+
+    .btn-outline {
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      border-color: var(--border-strong);
+    }
+
+    .btn-outline:hover:not(:disabled) {
+      background: var(--bg-subtle);
+      border-color: #94a3b8;
+    }
+
+    .btn-soft {
+      background: var(--brand-soft);
+      color: var(--brand);
+      border-color: var(--brand-border);
+    }
+
+    .btn-soft:hover:not(:disabled) {
+      background: #dbeafe;
+    }
+
+    .btn-soft.active {
+      background: var(--brand);
+      color: #fff;
+      border-color: var(--brand);
+    }
+
+    .btn-danger-soft {
+      background: var(--danger-bg);
+      color: var(--danger);
+      border-color: var(--danger-border);
+    }
+
+    .btn-sm {
+      padding: 6px 10px;
+      font-size: 12.5px;
+      min-height: 34px;
+    }
+
+    /* Main Container */
+    .main-wrap {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* Cards */
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-sm);
+    }
+
+    /* Upload Panel */
+    .upload-panel {
+      padding: 20px;
+    }
+
+    .upload-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .upload-header h2 {
+      margin: 0 0 4px;
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .upload-header p {
+      margin: 0;
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .upload-actions {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .upload-btn-card {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 14px;
+      border-radius: var(--radius-md);
+      border: 1.5px dashed var(--border-strong);
+      background: var(--bg-subtle);
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.16s ease;
+      font-family: inherit;
+      width: 100%;
+    }
+
+    .upload-btn-card:hover {
+      border-color: var(--brand);
+      background: var(--brand-soft);
+    }
+
+    .upload-btn-card.primary-upload {
+      border-style: solid;
+      border-color: var(--brand-border);
+      background: var(--brand-soft);
+    }
+
+    .upload-btn-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: #fff;
+      border: 1px solid var(--border);
+      color: var(--brand);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .upload-btn-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text-primary);
+      display: block;
+    }
+
+    .upload-btn-desc {
+      font-size: 12px;
+      color: var(--text-muted);
+      display: block;
+      margin-top: 2px;
+    }
+
+    /* File Status Bar */
+    .status-bar {
+      display: none;
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .status-bar.visible {
+      display: flex;
+    }
+
+    .status-bar.loading {
+      background: var(--brand-soft);
+      border-color: var(--brand-border);
+      color: var(--brand);
+    }
+
+    .status-bar.success {
+      background: var(--success-bg);
+      border-color: var(--success-border);
+      color: var(--success);
+    }
+
+    .status-bar.error {
+      background: var(--danger-bg);
+      border-color: var(--danger-border);
+      color: var(--danger);
+    }
+
+    .status-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .status-text {
+      font-size: 13px;
+      font-weight: 600;
+      word-break: break-word;
+    }
+
+    .status-sub {
+      font-size: 12px;
+      opacity: 0.85;
+      font-weight: 500;
+      margin-top: 2px;
+    }
+
+    .spinner {
+      width: 18px;
+      height: 18px;
+      border: 2.5px solid currentColor;
+      border-right-color: transparent;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      flex-shrink: 0;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* Mode Banner */
+    .mode-banner {
+      display: none;
+      padding: 14px 16px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .mode-banner.visible {
+      display: flex;
+    }
+
+    .mode-banner.signing {
+      background: var(--warning-bg);
+      border-color: var(--warning-border);
+      color: #78350f;
+    }
+
+    .mode-banner.locked {
+      background: var(--success-bg);
+      border-color: var(--success-border);
+      color: #064e3b;
+    }
+
+    .banner-title {
+      font-size: 15px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .banner-desc {
+      font-size: 13px;
+      margin-top: 3px;
+      opacity: 0.92;
+    }
+
+    .link-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.85);
+      border: 1px solid rgba(15, 23, 42, 0.12);
+      border-radius: var(--radius-sm);
+      padding: 6px 8px;
+      max-width: 100%;
+    }
+
+    .link-input {
+      border: none;
+      background: transparent;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-primary);
+      width: 240px;
+      max-width: 50vw;
+      outline: none;
+    }
+
+    /* Workspace Toolbar */
+    .workspace-toolbar {
+      display: none;
+      padding: 12px 14px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      position: sticky;
+      top: 61px;
+      z-index: 30;
+    }
+
+    .workspace-toolbar.visible {
+      display: flex;
+    }
+
+    .toolbar-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .role-input {
+      height: 38px;
+      padding: 0 12px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      font-family: inherit;
+      font-size: 13px;
+      color: var(--text-primary);
+      background: #fff;
+      width: 165px;
+      outline: none;
+    }
+
+    .role-input:focus {
+      border-color: var(--brand);
+      box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.12);
+    }
+
+    .zone-counter {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      padding: 6px 10px;
+      border-radius: 999px;
+    }
+
+    /* Excel Sheet Tabs */
+    .sheet-tabs {
+      display: none;
+      gap: 6px;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      overflow-x: auto;
+      background: var(--bg-subtle);
+      border-radius: var(--radius-md) var(--radius-md) 0 0;
+    }
+
+    .sheet-tabs.visible {
+      display: flex;
+    }
+
+    .sheet-tab {
+      padding: 6px 12px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: #fff;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .sheet-tab.active {
+      background: var(--brand);
+      color: #fff;
+      border-color: var(--brand);
+    }
+
+    /* Document Stage */
+    .stage-card {
+      display: none;
+      overflow: hidden;
+    }
+
+    .stage-card.visible {
+      display: block;
+    }
+
+    .a4-zoom-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 8px 14px;
+      background: var(--bg-subtle);
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .a4-zoom-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .a4-zoom-label {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      min-width: 46px;
+      text-align: center;
+      color: var(--text-primary);
+    }
+
+    .stage-scroll {
+      padding: 16px 10px;
+      background: #cbd5e1;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      display: flex;
+      justify-content: flex-start;
+    }
+
+    .a4-scale-box {
+      position: relative;
+      margin: 0 auto;
+      flex-shrink: 0;
+    }
+
+    /* True A4 Portrait (210mm x 297mm @ 96dpi = 794px x 1123px) */
+    .doc-canvas-wrapper {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 794px;
+      min-height: 1123px;
+      background: #ffffff;
+      box-shadow: var(--shadow-md);
+      border-radius: 2px;
+      overflow: hidden;
+      user-select: none;
+      transform-origin: top left;
+    }
+
+    .doc-content {
+      position: relative;
+      z-index: 1;
+      width: 794px;
+    }
+
+    .doc-content img.doc-image {
+      display: block;
+      width: 100%;
+      height: auto;
+      pointer-events: none;
+    }
+
+    .pdf-page-wrap {
+      position: relative;
+      border-bottom: 2px solid #e2e8f0;
+      background: #fff;
+    }
+
+    .pdf-page-wrap:last-child {
+      border-bottom: none;
+    }
+
+    .pdf-page-wrap canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    .docx-render {
+      padding: 56px 64px 160px;
+      color: #111827;
+      font-size: 15.5px;
+      line-height: 1.65;
+    }
+
+    .docx-render h1, .docx-render h2, .docx-render h3 {
+      color: #0f172a;
+      margin-top: 1em;
+    }
+
+    .docx-render table, .excel-render table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 12px 0;
+      font-size: 13px;
+    }
+
+    .docx-render td, .docx-render th,
+    .excel-render td, .excel-render th {
+      border: 1px solid #cbd5e1;
+      padding: 7px 10px;
+      text-align: left;
+    }
+
+    .excel-render {
+      padding: 20px;
+      overflow-x: auto;
+    }
+
+    .excel-render th {
+      background: #f1f5f9;
+      font-weight: 700;
+    }
+
+    /* Overlay Layer for Drawing & Locking */
+    .zones-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+    }
+
+    .zones-overlay.draw-active {
+      pointer-events: auto;
+      cursor: crosshair;
+      touch-action: none;
+      background: rgba(29, 78, 216, 0.03);
+    }
+
+    .zones-overlay.signer-lock {
+      /* Blocks interaction with underlying text while allowing page scroll */
+      pointer-events: none;
+    }
+
+    .doc-canvas-wrapper.signer-locked .doc-content {
+      pointer-events: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    /* Draft rectangle when drawing */
+    .draft-rect {
+      position: absolute;
+      border: 2px dashed var(--brand);
+      background: rgba(37, 99, 235, 0.14);
+      border-radius: 6px;
+      pointer-events: none;
+      z-index: 25;
+    }
+
+    /* Signature Zone Box */
+    .sig-zone {
+      position: absolute;
+      border-radius: 8px;
+      pointer-events: auto;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      transition: box-shadow 0.15s ease, border-color 0.15s ease;
+      min-width: 72px;
+      min-height: 40px;
+    }
+
+    /* Admin mode zone: allow vertical scroll on touch unless selected or grabbed by move bar */
+    .sig-zone.mode-admin {
+      border: 2px dashed var(--brand);
+      background: rgba(239, 246, 255, 0.84);
+      cursor: pointer;
+      touch-action: pan-y;
+      box-shadow: 0 2px 8px rgba(29, 78, 216, 0.14);
+    }
+
+    .sig-zone.mode-admin:hover,
+    .sig-zone.mode-admin.selected {
+      border-style: solid;
+      cursor: move;
+      box-shadow: 0 4px 16px rgba(29, 78, 216, 0.28);
+      z-index: 20;
+    }
+
+    .sig-zone.mode-admin.selected {
+      touch-action: none;
+      background: rgba(219, 234, 254, 0.9);
+    }
+
+    .zone-label-bar {
+      position: absolute;
+      top: -32px;
+      left: -2px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--brand);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 700;
+      padding: 4px 12px;
+      border-radius: 6px 6px 0 0;
+      white-space: nowrap;
+      max-width: 280px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      cursor: move;
+      touch-action: none;
+    }
+
+    .draw-mode-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 10px 14px;
+      background: #1d4ed8;
+      color: #fff;
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+
+    .draw-mode-banner.visible {
+      display: flex;
+    }
+
+    .zone-delete-btn {
+      position: absolute;
+      top: -15px;
+      right: -15px;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: 2px solid #fff;
+      background: var(--danger);
+      color: #fff;
+      font-size: 18px;
+      font-weight: 700;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+      z-index: 5;
+      padding: 0;
+      line-height: 1;
+    }
+
+    .zone-resize-handle {
+      position: absolute;
+      right: -8px;
+      bottom: -8px;
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      background: var(--brand);
+      border: 2px solid #fff;
+      cursor: nwse-resize;
+      touch-action: none;
+      display: grid;
+      place-items: center;
+      color: #fff;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+      z-index: 5;
+    }
+
+    .zone-placeholder {
+      text-align: center;
+      padding: 6px 8px;
+      pointer-events: none;
+    }
+
+    .zone-placeholder-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--brand);
+    }
+
+    .zone-placeholder-sub {
+      font-size: 10.5px;
+      color: var(--text-secondary);
+    }
+
+    /* Signer mode unsigned zone (pulsing) */
+    .sig-zone.mode-sign-pending {
+      border: 2px solid #d97706;
+      background: rgba(255, 251, 235, 0.92);
+      cursor: pointer;
+      animation: pulseSign 1.7s infinite;
+    }
+
+    .sig-zone.mode-sign-pending .zone-placeholder-title {
+      color: #b45309;
+    }
+
+    .sig-zone.mode-sign-pending:hover {
+      background: #fef3c7;
+      transform: translateY(-1px);
+    }
+
+    @keyframes pulseSign {
+      0%, 100% {
+        box-shadow: 0 0 0 0 rgba(217, 119, 6, 0.42);
+      }
+      50% {
+        box-shadow: 0 0 0 8px rgba(217, 119, 6, 0);
+      }
+    }
+
+    /* Signed & locked zone */
+    .sig-zone.mode-signed {
+      border: 1.5px solid #10b981;
+      background: rgba(255, 255, 255, 0.92);
+      cursor: default;
+      padding: 4px 6px;
+      justify-content: center;
+      align-items: stretch;
+    }
+
+    .signed-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      width: 100%;
+      height: 100%;
+      min-height: 44px;
+    }
+
+    .signed-img-wrap {
+      flex: 1 1 55%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 0;
+    }
+
+    .signed-img-wrap img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+
+    .signed-meta {
+      flex: 0 0 auto;
+      border-left: 1px solid #d1fae5;
+      padding-left: 6px;
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 2px;
+      max-width: 48%;
+    }
+
+    .signed-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      font-size: 9.5px;
+      font-weight: 800;
+      color: var(--success);
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+    }
+
+    .signed-role {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .signed-time {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    /* Signature List Summary */
+    .zones-summary {
+      display: none;
+      padding: 14px 16px;
+    }
+
+    .zones-summary.visible {
+      display: block;
+    }
+
+    .summary-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      margin: 0 0 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 8px;
+    }
+
+    .summary-chip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 11px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+      font-size: 12.5px;
+    }
+
+    .summary-chip.signed {
+      background: var(--success-bg);
+      border-color: var(--success-border);
+    }
+
+    .chip-status {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .chip-status.pending {
+      background: var(--warning-bg);
+      color: var(--warning);
+    }
+
+    .chip-status.done {
+      background: #d1fae5;
+      color: var(--success);
+    }
+
+    /* Modal Signature Pad */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(15, 23, 42, 0.58);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      background: #fff;
+      width: 100%;
+      max-width: 520px;
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-lg);
+      overflow: hidden;
+      animation: modalIn 0.18s ease-out;
+    }
+
+    @keyframes modalIn {
+      from { opacity: 0; transform: translateY(10px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .modal-header {
+      padding: 16px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .modal-header h3 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .modal-header p {
+      margin: 2px 0 0;
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+
+    .modal-close {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #fff;
+      font-size: 18px;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      color: var(--text-secondary);
+    }
+
+    .modal-body {
+      padding: 16px 18px;
+    }
+
+    .pad-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .ink-colors {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .ink-dot {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: 2px solid #fff;
+      box-shadow: 0 0 0 1.5px var(--border-strong);
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .ink-dot.active {
+      box-shadow: 0 0 0 2.5px var(--brand);
+      transform: scale(1.1);
+    }
+
+    .sig-pad-wrap {
+      position: relative;
+      border: 2px dashed var(--border-strong);
+      border-radius: var(--radius-md);
+      background: #fafcff;
+      overflow: hidden;
+      height: 220px;
+      touch-action: none;
+    }
+
+    .sig-pad-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    .sig-pad-hint {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      pointer-events: none;
+      color: #94a3b8;
+      font-size: 13.5px;
+      font-weight: 500;
+    }
+
+    .sig-pad-hint.hidden {
+      display: none;
+    }
+
+    .live-time-preview {
+      margin-top: 10px;
+      padding: 9px 12px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+    }
+
+    .live-time-preview code {
+      font-family: var(--font-mono);
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .modal-footer {
+      padding: 14px 18px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+      background: var(--bg-subtle);
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #0f172a;
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: var(--shadow-lg);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.22s ease;
+      z-index: 200;
+      max-width: 92vw;
+      text-align: center;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Sample contract styling */
+    .sample-contract {
+      padding: 40px 36px;
+      color: #111827;
+      font-size: 14px;
+      line-height: 1.7;
+    }
+
+    .sample-contract .quoc-hieu {
+      text-align: center;
+      font-weight: 700;
+      margin-bottom: 18px;
+    }
+
+    .sample-contract .quoc-hieu .line1 {
+      font-size: 14px;
+      letter-spacing: 0.03em;
+    }
+
+    .sample-contract .quoc-hieu .line2 {
+      font-size: 13.5px;
+      text-decoration: underline;
+      text-underline-offset: 4px;
+    }
+
+    .sample-contract h2 {
+      text-align: center;
+      font-size: 19px;
+      font-weight: 800;
+      margin: 18px 0 6px;
+      letter-spacing: 0.02em;
+    }
+
+    .sample-contract .contract-no {
+      text-align: center;
+      font-size: 13px;
+      color: #475569;
+      margin-bottom: 22px;
+      font-style: italic;
+    }
+
+    .sample-contract .clause-title {
+      font-weight: 700;
+      margin: 14px 0 4px;
+    }
+
+    .sample-contract .sig-footer-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+      margin-top: 34px;
+      padding-bottom: 110px;
+      text-align: center;
+    }
+
+    .sample-contract .sig-party-title {
+      font-weight: 800;
+      font-size: 13.5px;
+    }
+
+    .sample-contract .sig-party-note {
+      font-size: 12px;
+      color: #64748b;
+      font-style: italic;
+    }
+
+    /* Info footnote */
+    .static-note {
+      font-size: 12px;
+      color: var(--text-muted);
+      text-align: center;
+      padding: 6px 12px 24px;
+    }
+
+    /* Print */
+    @media print {
+      .app-header, .upload-panel, .workspace-toolbar, .mode-banner .link-box,
+      .header-actions, .static-note, .zone-delete-btn, .zone-resize-handle,
+      .zone-label-bar, .zones-summary, .a4-zoom-bar, .draw-mode-banner {
+        display: none !important;
+      }
+      body, .stage-scroll {
+        background: #fff !important;
+        padding: 0 !important;
+      }
+      .a4-scale-box {
+        width: auto !important;
+        height: auto !important;
+      }
+      .doc-canvas-wrapper {
+        position: static !important;
+        transform: none !important;
+        box-shadow: none !important;
+        width: 100% !important;
+      }
+    }
+
+    /* Mobile Responsive */
+    @media (max-width: 720px) {
+      .header-inner {
+        padding: 10px 12px;
+      }
+      .stepper {
+        order: 3;
+        width: 100%;
+        justify-content: space-between;
+      }
+      .step-item {
+        flex: 1;
+        justify-content: center;
+        padding: 5px 6px;
+        font-size: 11.5px;
+      }
+      .upload-actions {
+        grid-template-columns: 1fr;
+      }
+      .main-wrap {
+        padding: 10px;
+      }
+      .stage-scroll {
+        padding: 10px 6px;
+      }
+      .workspace-toolbar {
+        top: 0;
+        position: relative;
+      }
+      .role-input {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Header -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 20h9"/>
+            <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>SignVN</h1>
+          <span>Ký hợp đồng điện tử trực tuyến</span>
+        </div>
+      </div>
+
+      <nav class="stepper" aria-label="Tiến trình ký hợp đồng">
+        <div class="step-item active" id="step1">
+          <span class="step-num">1</span>
+          <span>Thiết lập</span>
+        </div>
+        <div class="step-item" id="step2">
+          <span class="step-num">2</span>
+          <span>Ký tên</span>
+        </div>
+        <div class="step-item" id="step3">
+          <span class="step-num">3</span>
+          <span>Hoàn tất &amp; Khóa</span>
+        </div>
+      </nav>
+
+      <div class="header-actions">
+        <button type="button" class="btn btn-outline btn-sm" id="btnNewContract" style="display:none;">
+          + Hợp đồng mới
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-wrap">
+    <!-- Upload Panel (Admin Step 1) -->
+    <section class="card upload-panel" id="uploadPanel">
+      <div class="upload-header">
+        <div>
+          <h2>Tải tài liệu hợp đồng lên</h2>
+          <p>Xử lý trực tiếp trên trình duyệt (Ảnh, PDF, Word .docx, Excel .xlsx/.xls/.csv) — không đẩy file qua máy chủ trung gian.</p>
+        </div>
+      </div>
+
+      <!-- Hidden file inputs: docFileInput intentionally omits strict accept filter for mobile compatibility -->
+      <input type="file" id="docFileInput" style="display:none;" />
+      <input type="file" id="imgFileInput" accept="image/*" style="display:none;" />
+
+      <div class="upload-actions">
+        <button type="button" class="upload-btn-card primary-upload" id="btnPickDoc">
+          <span class="upload-btn-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+              <polyline points="14 2 14 8 20 8"/>
+              <line x1="16" y1="13" x2="8" y2="13"/>
+              <line x1="16" y1="17" x2="8" y2="17"/>
+            </svg>
+          </span>
+          <span>
+            <span class="upload-btn-title">Chọn File PDF / Word / Excel</span>
+            <span class="upload-btn-desc">PDF, .docx, .xlsx, .xls, .csv (tối ưu điện thoại)</span>
+          </span>
+        </button>
+
+        <button type="button" class="upload-btn-card" id="btnPickImg">
+          <span class="upload-btn-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+              <circle cx="8.5" cy="8.5" r="1.5"/>
+              <polyline points="21 15 16 10 5 21"/>
+            </svg>
+          </span>
+          <span>
+            <span class="upload-btn-title">Chọn Ảnh tài liệu</span>
+            <span class="upload-btn-desc">Mở thẳng thư viện ảnh (JPG, PNG, WEBP)</span>
+          </span>
+        </button>
+
+        <button type="button" class="upload-btn-card" id="btnLoadSample">
+          <span class="upload-btn-icon" style="color: var(--success);">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+            </svg>
+          </span>
+          <span>
+            <span class="upload-btn-title">Dùng Hợp đồng mẫu</span>
+            <span class="upload-btn-desc">Tạo sẵn bản hợp đồng để test nhanh ngay</span>
+          </span>
+        </button>
+      </div>
+
+      <!-- File Loading & Error Status Bar -->
+      <div class="status-bar" id="statusBar" role="status" aria-live="polite">
+        <div class="status-left">
+          <div class="spinner" id="statusSpinner" style="display:none;"></div>
+          <div>
+            <div class="status-text" id="statusText"></div>
+            <div class="status-sub" id="statusSub"></div>
+          </div>
+        </div>
+        <button type="button" class="btn btn-outline btn-sm" id="btnRetryCdn" style="display:none;">
+          Thử nạp lại thư viện
+        </button>
+      </div>
+    </section>
+
+    <!-- Signer / Locked Mode Banner -->
+    <section class="mode-banner" id="modeBanner">
+      <div>
+        <div class="banner-title" id="bannerTitle"></div>
+        <div class="banner-desc" id="bannerDesc"></div>
+      </div>
+      <div class="toolbar-group" id="bannerActions">
+        <div class="link-box" id="linkBox">
+          <input type="text" class="link-input" id="shareLinkInput" readonly aria-label="Đường link ký hợp đồng" />
+          <button type="button" class="btn btn-primary btn-sm" id="btnCopyLink">Sao chép link</button>
+        </div>
+        <button type="button" class="btn btn-success btn-sm" id="btnDownloadPdf" style="display:none;">
+          ⬇️ Tải file PDF đã ký
+        </button>
+        <button type="button" class="btn btn-outline btn-sm" id="btnPrintDoc" style="display:none;">
+          🖨️ In tài liệu
+        </button>
+      </div>
+    </section>
+
+    <!-- Admin Toolbar (Step 1 when document is loaded) -->
+    <section class="card workspace-toolbar" id="adminToolbar">
+      <div class="toolbar-group">
+        <input type="text" class="role-input" id="roleLabelInput" placeholder="Tên người ký (VD: Bên A)" value="Bên A" />
+        <button type="button" class="btn btn-soft" id="btnAutoDetect" title="Tự động tìm các mục Bên A, Bên B, Ký tên trong hợp đồng">
+          ✨ Tự nhận diện vùng ký
+        </button>
+        <button type="button" class="btn btn-soft" id="btnToggleDraw">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="2" stroke-dasharray="4 3"/>
+          </svg>
+          <span>Kéo để vẽ vùng ký</span>
+        </button>
+        <button type="button" class="btn btn-outline" id="btnAddQuickZone">
+          + Thêm ô ký nhanh
+        </button>
+      </div>
+
+      <div class="toolbar-group">
+        <label style="display:inline-flex; align-items:center; gap:6px; font-size:12.5px; font-weight:600; color:var(--text-secondary); cursor:pointer; user-select:none;">
+          <input type="checkbox" id="chkAutoDetect" checked style="accent-color: var(--brand); width:16px; height:16px;" />
+          <span>Tự nhận diện khi tải file</span>
+        </label>
+        <span class="zone-counter" id="zoneCounter">0 vùng ký</span>
+        <button type="button" class="btn btn-success" id="btnCreateLink" disabled>
+          Tạo Link &amp; Chuyển sang chế độ Ký →
+        </button>
+      </div>
+    </section>
+
+    <!-- Document Stage -->
+    <section class="card stage-card" id="stageCard">
+      <div class="sheet-tabs" id="sheetTabs"></div>
+      <div class="a4-zoom-bar" id="a4ZoomBar">
+        <span style="font-weight:700; color:var(--text-primary);">📄 Khổ giấy chuẩn A4 dọc (như bản in)</span>
+        <div class="a4-zoom-controls">
+          <button type="button" class="btn btn-outline btn-sm" id="btnZoomFit">Vừa màn hình</button>
+          <button type="button" class="btn btn-outline btn-sm" id="btnZoomOut" aria-label="Thu nhỏ">−</button>
+          <span class="a4-zoom-label" id="zoomPctLabel">100%</span>
+          <button type="button" class="btn btn-outline btn-sm" id="btnZoomIn" aria-label="Phóng to">+</button>
+        </div>
+      </div>
+      <div class="draw-mode-banner" id="drawModeBanner">
+        <span>✏️ Đang khóa cuộn trang để vẽ vùng ký — Kéo trên văn bản để tạo 1 ô (tự mở lại cuộn sau khi vẽ)</span>
+        <button type="button" class="btn btn-outline btn-sm" id="btnExitDrawMode" style="background:#fff; color:#1d4ed8; border-color:#fff;">
+          Xong / Cuộn trang
+        </button>
+      </div>
+      <div class="stage-scroll" id="stageScroll">
+        <div class="a4-scale-box" id="a4ScaleBox">
+          <div class="doc-canvas-wrapper" id="docWrapper">
+            <div class="doc-content" id="docContent"></div>
+            <div class="zones-overlay" id="zonesOverlay"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Signature Zones Summary -->
+    <section class="card zones-summary" id="zonesSummary">
+      <div class="summary-title">
+        <span>Danh sách vùng ký trên hợp đồng</span>
+        <span id="summaryProgress" style="font-size:12.5px; color: var(--text-muted);"></span>
+      </div>
+      <div class="summary-grid" id="summaryGrid"></div>
+      <div id="lockedDownloadBar" style="display:none; margin-top:14px; padding-top:14px; border-top:1px solid var(--border); flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px;">
+        <span style="font-size:13px; font-weight:700; color:var(--success);">🔒 Hợp đồng đã hoàn tất đủ chữ ký &amp; đóng dấu thời gian thực.</span>
+        <div class="toolbar-group">
+          <button type="button" class="btn btn-success" id="btnDownloadPdfBottom">⬇️ Tải file PDF đã ký</button>
+          <button type="button" class="btn btn-outline" id="btnPrintDocBottom">🖨️ In tài liệu</button>
+        </div>
+      </div>
+    </section>
+
+    <p class="static-note">
+      SignVN bản web tĩnh — Mọi tài liệu được xử lý hoàn toàn trên trình duyệt của bạn. Trạng thái hợp đồng và link ký được lưu trên trình duyệt hiện tại để kiểm thử (có thể kết nối Firebase/Supabase để đồng bộ giữa nhiều thiết bị khác nhau).
+    </p>
+  </main>
+
+  <!-- Signature Drawing Modal -->
+  <div class="modal-backdrop" id="sigModal" role="dialog" aria-modal="true" aria-labelledby="sigModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h3 id="sigModalTitle">Ký tên xác nhận</h3>
+          <p id="sigModalSubtitle">Dùng ngón tay hoặc chuột vẽ chữ ký của bạn vào khung bên dưới</p>
+        </div>
+        <button type="button" class="modal-close" id="btnCloseModal" aria-label="Đóng">&times;</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="pad-controls">
+          <div class="ink-colors" aria-label="Chọn màu mực">
+            <span style="font-size:12.5px; font-weight:600; color:var(--text-secondary);">Màu mực:</span>
+            <button type="button" class="ink-dot active" data-color="#0f2b7a" style="background:#0f2b7a;" title="Xanh mực"></button>
+            <button type="button" class="ink-dot" data-color="#111827" style="background:#111827;" title="Đen"></button>
+            <button type="button" class="ink-dot" data-color="#b91c1c" style="background:#b91c1c;" title="Đỏ son"></button>
+          </div>
+          <button type="button" class="btn btn-outline btn-sm" id="btnClearPad">Xóa vẽ lại</button>
+        </div>
+
+        <div class="sig-pad-wrap">
+          <canvas id="sigPadCanvas" class="sig-pad-canvas"></canvas>
+          <div class="sig-pad-hint" id="sigPadHint">Ký tên tại đây...</div>
+        </div>
+
+        <div class="live-time-preview">
+          <span>Dấu thời gian tự động (khóa sau khi ký):</span>
+          <code id="liveClock">--/--/---- --:--:--</code>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" id="btnCancelSign">Hủy</button>
+        <button type="button" class="btn btn-primary" id="btnConfirmSign">Xác nhận chữ ký</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ============================================================
+      // CDN Registry with Multi-CDN Fallback Loader
+      // ============================================================
+      const CDN_LIBS = {
+        pdfjs: {
+          label: 'PDF.js',
+          check: () => Boolean(window.pdfjsLib),
+          urls: [
+            'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js',
+            'https://unpkg.com/pdfjs-dist@3.11.174/build/pdf.min.js',
+            'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js'
+          ],
+          workers: [
+            'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js',
+            'https://unpkg.com/pdfjs-dist@3.11.174/build/pdf.worker.min.js',
+            'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'
+          ]
+        },
+        mammoth: {
+          label: 'mammoth.js (Word)',
+          check: () => Boolean(window.mammoth),
+          urls: [
+            'https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js',
+            'https://unpkg.com/mammoth@1.8.0/mammoth.browser.min.js',
+            'https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js'
+          ]
+        },
+        xlsx: {
+          label: 'SheetJS (Excel)',
+          check: () => Boolean(window.XLSX),
+          urls: [
+            'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js',
+            'https://unpkg.com/xlsx@0.18.5/dist/xlsx.full.min.js',
+            'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'
+          ]
+        }
+      };
+
+      function loadScriptWithTimeout(url, timeoutMs = 9000) {
+        return new Promise((resolve, reject) => {
+          const script = document.createElement('script');
+          script.src = url;
+          script.async = true;
+          let settled = false;
+          const timer = setTimeout(() => {
+            if (!settled) {
+              settled = true;
+              script.remove();
+              reject(new Error('Hết thời gian tải từ ' + url));
+            }
+          }, timeoutMs);
+          script.onload = () => {
+            if (!settled) {
+              settled = true;
+              clearTimeout(timer);
+              resolve(url);
+            }
+          };
+          script.onerror = () => {
+            if (!settled) {
+              settled = true;
+              clearTimeout(timer);
+              script.remove();
+              reject(new Error('Không thể nạp ' + url));
+            }
+          };
+          document.head.appendChild(script);
+        });
+      }
+
+      async function ensureLibrary(key, onProgress) {
+        const lib = CDN_LIBS[key];
+        if (lib.check()) return true;
+        for (let i = 0; i < lib.urls.length; i++) {
+          const url = lib.urls[i];
+          if (onProgress) {
+            onProgress(`Đang nạp thư viện ${lib.label} (máy chủ ${i + 1}/${lib.urls.length})...`);
+          }
+          try {
+            await loadScriptWithTimeout(url);
+            if (lib.check()) {
+              if (key === 'pdfjs' && window.pdfjsLib) {
+                window.pdfjsLib.GlobalWorkerOptions.workerSrc = lib.workers[i] || lib.workers[0];
+              }
+              return true;
+            }
+          } catch (_) {
+            // Try next fallback CDN
+          }
+        }
+        throw new Error(
+          `Không thể tải thư viện ${lib.label} từ cả ${lib.urls.length} máy chủ CDN dự phòng. Vui lòng kiểm tra kết nối mạng hoặc thử nạp lại.`
+        );
+      }
+
+      // ============================================================
+      // Application State
+      // ============================================================
+      const STORAGE_PREFIX = 'signvn_contract_v1_';
+
+      const state = {
+        contractId: null,
+        mode: 'admin', // 'admin' | 'sign' | 'locked'
+        docType: null, // 'image' | 'pdf' | 'docx' | 'excel' | 'sample'
+        fileName: '',
+        docHtml: '',     // for docx, excel, sample
+        docImages: [],   // array of dataURLs for image or rendered PDF pages
+        pdfTextItems: [], // { pageIndex, text, xPct, yPct, pageCount }
+        excelSheets: null, // { names: [], htmlBySheet: {} }
+        activeSheet: '',
+        zones: [], // { id, label, xPct, yPct, wPct, hPct, signed, signatureDataUrl, signedAt }
+        drawMode: false,
+        selectedZoneId: null,
+        activeSignZoneId: null,
+        completedAt: null,
+        lastFileForRetry: null
+      };
+
+      // ============================================================
+      // DOM Elements
+      // ============================================================
+      const el = {
+        step1: document.getElementById('step1'),
+        step2: document.getElementById('step2'),
+        step3: document.getElementById('step3'),
+        btnNewContract: document.getElementById('btnNewContract'),
+        uploadPanel: document.getElementById('uploadPanel'),
+        docFileInput: document.getElementById('docFileInput'),
+        imgFileInput: document.getElementById('imgFileInput'),
+        btnPickDoc: document.getElementById('btnPickDoc'),
+        btnPickImg: document.getElementById('btnPickImg'),
+        btnLoadSample: document.getElementById('btnLoadSample'),
+        statusBar: document.getElementById('statusBar'),
+        statusSpinner: document.getElementById('statusSpinner'),
+        statusText: document.getElementById('statusText'),
+        statusSub: document.getElementById('statusSub'),
+        btnRetryCdn: document.getElementById('btnRetryCdn'),
+        modeBanner: document.getElementById('modeBanner'),
+        bannerTitle: document.getElementById('bannerTitle'),
+        bannerDesc: document.getElementById('bannerDesc'),
+        linkBox: document.getElementById('linkBox'),
+        shareLinkInput: document.getElementById('shareLinkInput'),
+        btnCopyLink: document.getElementById('btnCopyLink'),
+        btnDownloadPdf: document.getElementById('btnDownloadPdf'),
+        btnPrintDoc: document.getElementById('btnPrintDoc'),
+        lockedDownloadBar: document.getElementById('lockedDownloadBar'),
+        btnDownloadPdfBottom: document.getElementById('btnDownloadPdfBottom'),
+        btnPrintDocBottom: document.getElementById('btnPrintDocBottom'),
+        adminToolbar: document.getElementById('adminToolbar'),
+        roleLabelInput: document.getElementById('roleLabelInput'),
+        btnAutoDetect: document.getElementById('btnAutoDetect'),
+        chkAutoDetect: document.getElementById('chkAutoDetect'),
+        btnToggleDraw: document.getElementById('btnToggleDraw'),
+        btnAddQuickZone: document.getElementById('btnAddQuickZone'),
+        zoneCounter: document.getElementById('zoneCounter'),
+        btnCreateLink: document.getElementById('btnCreateLink'),
+        stageCard: document.getElementById('stageCard'),
+        sheetTabs: document.getElementById('sheetTabs'),
+        drawModeBanner: document.getElementById('drawModeBanner'),
+        btnExitDrawMode: document.getElementById('btnExitDrawMode'),
+        docWrapper: document.getElementById('docWrapper'),
+        docContent: document.getElementById('docContent'),
+        zonesOverlay: document.getElementById('zonesOverlay'),
+        zonesSummary: document.getElementById('zonesSummary'),
+        summaryProgress: document.getElementById('summaryProgress'),
+        summaryGrid: document.getElementById('summaryGrid'),
+        sigModal: document.getElementById('sigModal'),
+        sigModalTitle: document.getElementById('sigModalTitle'),
+        sigModalSubtitle: document.getElementById('sigModalSubtitle'),
+        btnCloseModal: document.getElementById('btnCloseModal'),
+        btnCancelSign: document.getElementById('btnCancelSign'),
+        btnClearPad: document.getElementById('btnClearPad'),
+        btnConfirmSign: document.getElementById('btnConfirmSign'),
+        sigPadCanvas: document.getElementById('sigPadCanvas'),
+        sigPadHint: document.getElementById('sigPadHint'),
+        liveClock: document.getElementById('liveClock'),
+        toast: document.getElementById('toast')
+      };
+
+      // ============================================================
+      // Utilities
+      // ============================================================
+      function formatTimestamp(date = new Date()) {
+        const pad = (n) => String(n).padStart(2, '0');
+        return (
+          `${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()} ` +
+          `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`
+        );
+      }
+
+      function generateId(prefix = 'SVN') {
+        const rand = Math.random().toString(36).slice(2, 8).toUpperCase();
+        const ts = Date.now().toString(36).slice(-4).toUpperCase();
+        return `${prefix}-${ts}${rand}`;
+      }
+
+      function formatFileSize(bytes) {
+        if (!bytes) return '';
+        if (bytes < 1024) return bytes + ' B';
+        if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+        return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+      }
+
+      let toastTimer = null;
+      function showToast(msg) {
+        el.toast.textContent = msg;
+        el.toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.toast.classList.remove('show'), 2600);
+      }
+
+      function setStatus(type, text, sub = '', showRetry = false) {
+        el.statusBar.className = 'status-bar visible ' + type;
+        el.statusSpinner.style.display = type === 'loading' ? 'block' : 'none';
+        el.statusText.textContent = text;
+        el.statusSub.textContent = sub;
+        el.btnRetryCdn.style.display = showRetry ? 'inline-flex' : 'none';
+      }
+
+      function clearStatus() {
+        el.statusBar.className = 'status-bar';
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      // Simple RFC4180-like CSV fallback parser (works offline even if SheetJS CDN fails)
+      function parseCsvFallback(text) {
+        const rows = [];
+        let row = [];
+        let cur = '';
+        let inQuotes = false;
+        for (let i = 0; i < text.length; i++) {
+          const ch = text[i];
+          const next = text[i + 1];
+          if (inQuotes) {
+            if (ch === '"' && next === '"') {
+              cur += '"';
+              i++;
+            } else if (ch === '"') {
+              inQuotes = false;
+            } else {
+              cur += ch;
+            }
+          } else {
+            if (ch === '"') {
+              inQuotes = true;
+            } else if (ch === ',') {
+              row.push(cur);
+              cur = '';
+            } else if (ch === '\r' && next === '\n') {
+              row.push(cur);
+              rows.push(row);
+              row = [];
+              cur = '';
+              i++;
+            } else if (ch === '\n' || ch === '\r') {
+              row.push(cur);
+              rows.push(row);
+              row = [];
+              cur = '';
+            } else {
+              cur += ch;
+            }
+          }
+        }
+        if (cur.length > 0 || row.length > 0) {
+          row.push(cur);
+          rows.push(row);
+        }
+        let html = '<table>';
+        rows.forEach((r, idx) => {
+          html += '<tr>';
+          const tag = idx === 0 ? 'th' : 'td';
+          r.forEach((cell) => {
+            html += `<${tag}>${escapeHtml(cell)}</${tag}>`;
+          });
+          html += '</tr>';
+        });
+        html += '</table>';
+        return html;
+      }
+
+      // ============================================================
+      // Built-in Zero-CDN ZIP / DOCX / XLSX Fallback Parsers
+      // Works even when external CDNs are blocked (e.g. Preview CSP / offline)
+      // ============================================================
+      async function readZipEntries(arrayBuffer) {
+        const bytes = new Uint8Array(arrayBuffer);
+        const view = new DataView(arrayBuffer);
+        const decoder = new TextDecoder('utf-8');
+
+        // Locate End of Central Directory (EOCD: 0x06054b50)
+        let eocdOffset = -1;
+        const minOffset = Math.max(0, bytes.length - 65557);
+        for (let i = bytes.length - 22; i >= minOffset; i--) {
+          if (view.getUint32(i, true) === 0x06054b50) {
+            eocdOffset = i;
+            break;
+          }
+        }
+        if (eocdOffset === -1) {
+          throw new Error('File không đúng định dạng nén chuẩn (.docx / .xlsx).');
+        }
+
+        const cdCount = view.getUint16(eocdOffset + 10, true);
+        let cdOffset = view.getUint32(eocdOffset + 16, true);
+        const entries = new Map();
+
+        for (let i = 0; i < cdCount; i++) {
+          if (view.getUint32(cdOffset, true) !== 0x02014b50) break;
+          const method = view.getUint16(cdOffset + 10, true);
+          const compSize = view.getUint32(cdOffset + 20, true);
+          const nameLen = view.getUint16(cdOffset + 28, true);
+          const extraLen = view.getUint16(cdOffset + 30, true);
+          const commentLen = view.getUint16(cdOffset + 32, true);
+          const localOffset = view.getUint32(cdOffset + 42, true);
+          const name = decoder.decode(bytes.subarray(cdOffset + 46, cdOffset + 46 + nameLen));
+          entries.set(name, { method, compSize, localOffset });
+          cdOffset += 46 + nameLen + extraLen + commentLen;
+        }
+
+        async function getText(name) {
+          const entry = entries.get(name);
+          if (!entry) return null;
+          const lh = entry.localOffset;
+          if (view.getUint32(lh, true) !== 0x04034b50) return null;
+          const lhNameLen = view.getUint16(lh + 26, true);
+          const lhExtraLen = view.getUint16(lh + 28, true);
+          const dataStart = lh + 30 + lhNameLen + lhExtraLen;
+          const raw = bytes.subarray(dataStart, dataStart + entry.compSize);
+
+          if (entry.method === 0) {
+            return decoder.decode(raw);
+          }
+          if (entry.method === 8) {
+            if (typeof DecompressionStream === 'undefined') {
+              throw new Error('Trình duyệt không hỗ trợ giải nén nội bộ (DecompressionStream).');
+            }
+            const ds = new DecompressionStream('deflate-raw');
+            const decompressed = await new Response(new Blob([raw]).stream().pipeThrough(ds)).arrayBuffer();
+            return decoder.decode(decompressed);
+          }
+          throw new Error('Phương thức nén không hỗ trợ: ' + entry.method);
+        }
+
+        return { entries, getText };
+      }
+
+      function localNameOf(node) {
+        return node && (node.localName || (node.nodeName ? node.nodeName.split(':').pop() : ''));
+      }
+
+      function getAttrByLocalName(elNode, target) {
+        if (!elNode || !elNode.attributes) return null;
+        for (let i = 0; i < elNode.attributes.length; i++) {
+          const a = elNode.attributes[i];
+          const ln = a.localName || a.name.split(':').pop();
+          if (ln === target) return a.value;
+        }
+        return null;
+      }
+
+      function renderDocxParagraph(pNode) {
+        let align = '';
+        let styleVal = '';
+        for (let i = 0; i < pNode.childNodes.length; i++) {
+          const ch = pNode.childNodes[i];
+          if (localNameOf(ch) === 'pPr') {
+            for (let j = 0; j < ch.childNodes.length; j++) {
+              const pr = ch.childNodes[j];
+              const ln = localNameOf(pr);
+              if (ln === 'jc') {
+                const v = getAttrByLocalName(pr, 'val');
+                if (v === 'center' || v === 'right' || v === 'left') align = v;
+                else if (v === 'both' || v === 'distribute') align = 'justify';
+              } else if (ln === 'pStyle') {
+                styleVal = (getAttrByLocalName(pr, 'val') || '').toLowerCase();
+              }
+            }
+          }
+        }
+
+        function collectRuns(container) {
+          let out = '';
+          for (let i = 0; i < container.childNodes.length; i++) {
+            const node = container.childNodes[i];
+            const ln = localNameOf(node);
+            if (ln === 'r') {
+              let isBold = false, isItalic = false, isUnderline = false;
+              let runHtml = '';
+              for (let j = 0; j < node.childNodes.length; j++) {
+                const c = node.childNodes[j];
+                const cln = localNameOf(c);
+                if (cln === 'rPr') {
+                  for (let k = 0; k < c.childNodes.length; k++) {
+                    const rp = c.childNodes[k];
+                    const rln = localNameOf(rp);
+                    const val = getAttrByLocalName(rp, 'val');
+                    if (rln === 'b' && val !== '0' && val !== 'false') isBold = true;
+                    if (rln === 'i' && val !== '0' && val !== 'false') isItalic = true;
+                    if (rln === 'u' && val !== 'none') isUnderline = true;
+                  }
+                } else if (cln === 't') {
+                  runHtml += escapeHtml(c.textContent || '');
+                } else if (cln === 'tab') {
+                  runHtml += '&emsp;&emsp;';
+                } else if (cln === 'br' || cln === 'cr') {
+                  runHtml += '<br/>';
+                }
+              }
+              if (runHtml) {
+                if (isBold) runHtml = `<strong>${runHtml}</strong>`;
+                if (isItalic) runHtml = `<em>${runHtml}</em>`;
+                if (isUnderline) runHtml = `<u>${runHtml}</u>`;
+                out += runHtml;
+              }
+            } else if (ln === 'hyperlink' || ln === 'ins' || ln === 'smartTag' || ln === 'sdt') {
+              out += collectRuns(node);
+            } else if (ln === 'sdtContent') {
+              out += collectRuns(node);
+            }
+          }
+          return out;
+        }
+
+        const inner = collectRuns(pNode);
+        const alignAttr = align ? ` style="text-align:${align};"` : '';
+        if (!inner.trim()) return `<p${alignAttr}>&nbsp;</p>`;
+        if (styleVal.includes('title') || styleVal.includes('heading1')) {
+          return `<h2${alignAttr}>${inner}</h2>`;
+        }
+        if (styleVal.includes('heading2') || styleVal.includes('heading3')) {
+          return `<h3${alignAttr}>${inner}</h3>`;
+        }
+        return `<p${alignAttr}>${inner}</p>`;
+      }
+
+      function renderDocxTable(tblNode) {
+        let html = '<table>';
+        for (let i = 0; i < tblNode.childNodes.length; i++) {
+          const tr = tblNode.childNodes[i];
+          if (localNameOf(tr) !== 'tr') continue;
+          html += '<tr>';
+          for (let j = 0; j < tr.childNodes.length; j++) {
+            const tc = tr.childNodes[j];
+            if (localNameOf(tc) !== 'tc') continue;
+            let colspan = 1;
+            let cellHtml = '';
+            for (let k = 0; k < tc.childNodes.length; k++) {
+              const ch = tc.childNodes[k];
+              const ln = localNameOf(ch);
+              if (ln === 'tcPr') {
+                for (let m = 0; m < ch.childNodes.length; m++) {
+                  if (localNameOf(ch.childNodes[m]) === 'gridSpan') {
+                    const span = parseInt(getAttrByLocalName(ch.childNodes[m], 'val'), 10);
+                    if (span > 1) colspan = span;
+                  }
+                }
+              } else if (ln === 'p') {
+                cellHtml += renderDocxParagraph(ch);
+              }
+            }
+            const spanAttr = colspan > 1 ? ` colspan="${colspan}"` : '';
+            html += `<td${spanAttr}>${cellHtml || '&nbsp;'}</td>`;
+          }
+          html += '</tr>';
+        }
+        html += '</table>';
+        return html;
+      }
+
+      async function parseDocxNative(arrayBuffer) {
+        const zip = await readZipEntries(arrayBuffer);
+        const docXml = await zip.getText('word/document.xml');
+        if (!docXml) {
+          throw new Error('Không tìm thấy nội dung word/document.xml trong file Word.');
+        }
+        const xmlDoc = new DOMParser().parseFromString(docXml, 'application/xml');
+        const body = xmlDoc.getElementsByTagNameNS('*', 'body')[0] || xmlDoc.getElementsByTagName('w:body')[0];
+        if (!body) {
+          throw new Error('Cấu trúc file Word không hợp lệ.');
+        }
+        let html = '';
+        for (let i = 0; i < body.childNodes.length; i++) {
+          const node = body.childNodes[i];
+          const ln = localNameOf(node);
+          if (ln === 'p') html += renderDocxParagraph(node);
+          else if (ln === 'tbl') html += renderDocxTable(node);
+        }
+        if (!html.trim()) {
+          throw new Error('File Word không có nội dung văn bản hiển thị được.');
+        }
+        return html;
+      }
+
+      function colLettersToIndex(ref) {
+        const letters = (ref || '').replace(/[0-9]/g, '').toUpperCase();
+        let idx = 0;
+        for (let i = 0; i < letters.length; i++) {
+          idx = idx * 26 + (letters.charCodeAt(i) - 64);
+        }
+        return Math.max(0, idx - 1);
+      }
+
+      async function parseXlsxNative(arrayBuffer) {
+        const zip = await readZipEntries(arrayBuffer);
+        const sharedStrings = [];
+        const ssXml = await zip.getText('xl/sharedStrings.xml');
+        if (ssXml) {
+          const ssDoc = new DOMParser().parseFromString(ssXml, 'application/xml');
+          const sis = ssDoc.getElementsByTagNameNS('*', 'si');
+          for (let i = 0; i < sis.length; i++) {
+            const ts = sis[i].getElementsByTagNameNS('*', 't');
+            let txt = '';
+            for (let j = 0; j < ts.length; j++) txt += ts[j].textContent || '';
+            sharedStrings.push(txt);
+          }
+        }
+
+        const wbXml = await zip.getText('xl/workbook.xml');
+        const relsXml = await zip.getText('xl/_rels/workbook.xml.rels');
+        const relMap = {};
+        if (relsXml) {
+          const relDoc = new DOMParser().parseFromString(relsXml, 'application/xml');
+          const rels = relDoc.getElementsByTagNameNS('*', 'Relationship');
+          for (let i = 0; i < rels.length; i++) {
+            const id = rels[i].getAttribute('Id');
+            let target = rels[i].getAttribute('Target') || '';
+            target = target.replace(/^\/+/, '');
+            if (!target.startsWith('xl/')) target = 'xl/' + target;
+            if (id) relMap[id] = target;
+          }
+        }
+
+        const names = [];
+        const htmlBySheet = {};
+        if (wbXml) {
+          const wbDoc = new DOMParser().parseFromString(wbXml, 'application/xml');
+          const sheets = wbDoc.getElementsByTagNameNS('*', 'sheet');
+          for (let i = 0; i < sheets.length; i++) {
+            const name = sheets[i].getAttribute('name') || `Sheet ${i + 1}`;
+            const rid = getAttrByLocalName(sheets[i], 'id');
+            const path = relMap[rid] || `xl/worksheets/sheet${i + 1}.xml`;
+            const sheetXml = await zip.getText(path);
+            if (!sheetXml) continue;
+            names.push(name);
+            const sDoc = new DOMParser().parseFromString(sheetXml, 'application/xml');
+            const rows = sDoc.getElementsByTagNameNS('*', 'row');
+            const grid = [];
+            let maxCol = 0;
+            for (let r = 0; r < rows.length; r++) {
+              const cells = rows[r].getElementsByTagNameNS('*', 'c');
+              const rowArr = [];
+              for (let c = 0; c < cells.length; c++) {
+                const cell = cells[c];
+                const colIdx = colLettersToIndex(cell.getAttribute('r'));
+                const t = cell.getAttribute('t');
+                let val = '';
+                if (t === 's') {
+                  const vNode = cell.getElementsByTagNameNS('*', 'v')[0];
+                  val = sharedStrings[parseInt(vNode ? vNode.textContent : '0', 10)] || '';
+                } else if (t === 'inlineStr') {
+                  const tNodes = cell.getElementsByTagNameNS('*', 't');
+                  for (let k = 0; k < tNodes.length; k++) val += tNodes[k].textContent || '';
+                } else {
+                  const vNode = cell.getElementsByTagNameNS('*', 'v')[0];
+                  val = vNode ? vNode.textContent : '';
+                }
+                rowArr[colIdx] = val;
+                if (colIdx + 1 > maxCol) maxCol = colIdx + 1;
+              }
+              grid.push(rowArr);
+            }
+            let tbl = '<table>';
+            grid.forEach((rowArr, rIdx) => {
+              tbl += '<tr>';
+              const tag = rIdx === 0 ? 'th' : 'td';
+              for (let c = 0; c < maxCol; c++) {
+                tbl += `<${tag}>${escapeHtml(rowArr[c] ?? '')}</${tag}>`;
+              }
+              tbl += '</tr>';
+            });
+            tbl += '</table>';
+            htmlBySheet[name] = `<div class="excel-render">${tbl}</div>`;
+          }
+        }
+        if (names.length === 0) {
+          throw new Error('Không tìm thấy trang tính hợp lệ trong file Excel.');
+        }
+        return { names, htmlBySheet };
+      }
+
+      // ============================================================
+      // Persistence (localStorage + URL hash)
+      // ============================================================
+      function saveContractToStorage() {
+        if (!state.contractId) return;
+        const payload = {
+          contractId: state.contractId,
+          mode: state.mode,
+          docType: state.docType,
+          fileName: state.fileName,
+          docHtml: state.docHtml,
+          docImages: state.docImages,
+          excelSheets: state.excelSheets,
+          activeSheet: state.activeSheet,
+          zones: state.zones,
+          completedAt: state.completedAt
+        };
+        try {
+          localStorage.setItem(STORAGE_PREFIX + state.contractId, JSON.stringify(payload));
+        } catch (err) {
+          // Quota exceeded for very large PDFs/images: keep in memory & warn politely
+          showToast('Tài liệu dung lượng lớn — đang giữ phiên ký trong bộ nhớ hiện tại.');
+        }
+      }
+
+      function loadContractFromStorage(contractId) {
+        try {
+          const raw = localStorage.getItem(STORAGE_PREFIX + contractId);
+          if (!raw) return false;
+          const data = JSON.parse(raw);
+          Object.assign(state, data);
+          state.drawMode = false;
+          state.selectedZoneId = null;
+          renderAll();
+          return true;
+        } catch (_) {
+          return false;
+        }
+      }
+
+      // ============================================================
+      // File Reading & Multi-Format Rendering
+      // ============================================================
+      function readFileAs(file, method) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result);
+          reader.onerror = () => reject(new Error('Không thể đọc file từ thiết bị. Vui lòng thử chọn lại.'));
+          if (method === 'dataURL') reader.readAsDataURL(file);
+          else if (method === 'arrayBuffer') reader.readAsArrayBuffer(file);
+          else reader.readAsText(file, 'utf-8');
+        });
+      }
+
+      async function handleFileSelected(file) {
+        if (!file) return;
+        state.lastFileForRetry = file;
+
+        const name = file.name || 'tai-lieu';
+        const ext = name.includes('.') ? name.split('.').pop().toLowerCase() : '';
+        const mime = (file.type || '').toLowerCase();
+        const sizeStr = formatFileSize(file.size);
+
+        if (file.size === 0) {
+          setStatus('error', `File "${name}" bị trống (0 KB).`, 'Vui lòng chọn một tài liệu hợp lệ.');
+          return;
+        }
+
+        setStatus('loading', `Đang tải "${name}" (${sizeStr})...`, 'Đang xử lý trực tiếp trên trình duyệt...');
+
+        try {
+          // 1. Images
+          if (mime.startsWith('image/') || ['jpg', 'jpeg', 'png', 'webp', 'gif', 'bmp'].includes(ext)) {
+            const dataUrl = await readFileAs(file, 'dataURL');
+            resetDocumentContent('image', name);
+            state.docImages = [dataUrl];
+            setStatus('success', `Đã tải ảnh: ${name} (${sizeStr})`, 'Bật "Kéo để vẽ vùng ký", bấm "✨ Tự nhận diện vùng ký" hoặc "+ Thêm ô ký nhanh".');
+            renderAll();
+            maybeAutoDetectAfterLoad();
+            return;
+          }
+
+          // 2. PDF
+          if (ext === 'pdf' || mime === 'application/pdf') {
+            await ensureLibrary('pdfjs', (msg) => setStatus('loading', `Đang xử lý "${name}"...`, msg));
+            const buffer = await readFileAs(file, 'arrayBuffer');
+            setStatus('loading', `Đang hiển thị các trang PDF "${name}"...`, 'Vui lòng chờ trong giây lát...');
+            const pdf = await window.pdfjsLib.getDocument({ data: new Uint8Array(buffer) }).promise;
+            const pageImages = [];
+            const pdfTextItems = [];
+            const maxPages = Math.min(pdf.numPages, 25);
+            for (let p = 1; p <= maxPages; p++) {
+              setStatus('loading', `Đang kết xuất trang ${p}/${maxPages}...`, name);
+              const page = await pdf.getPage(p);
+              const viewport = page.getViewport({ scale: 1.7 });
+              const canvas = document.createElement('canvas');
+              canvas.width = viewport.width;
+              canvas.height = viewport.height;
+              const ctx = canvas.getContext('2d');
+              await page.render({ canvasContext: ctx, viewport }).promise;
+              pageImages.push(canvas.toDataURL('image/jpeg', 0.9));
+
+              // Capture text coordinates on the last 2 pages for auto-detecting signature blocks
+              if (p >= Math.max(1, maxPages - 1)) {
+                try {
+                  const tc = await page.getTextContent();
+                  const baseVp = page.getViewport({ scale: 1 });
+                  tc.items.forEach((it) => {
+                    const str = (it.str || '').trim();
+                    if (!str) return;
+                    const tx = it.transform[4];
+                    const ty = it.transform[5];
+                    const xPct = (tx / baseVp.width) * 100;
+                    const yPagePct = ((baseVp.height - ty) / baseVp.height) * 100;
+                    pdfTextItems.push({ pageIndex: p - 1, pageCount: maxPages, text: str, xPct, yPagePct });
+                  });
+                } catch (_) {}
+              }
+            }
+            resetDocumentContent('pdf', name);
+            state.docImages = pageImages;
+            state.pdfTextItems = pdfTextItems;
+            const extraNote = pdf.numPages > maxPages ? ` (hiển thị ${maxPages}/${pdf.numPages} trang đầu)` : '';
+            setStatus('success', `Đã tải PDF: ${name} — ${pdf.numPages} trang${extraNote}`, 'Đang sẵn sàng thiết lập vùng ký.');
+            renderAll();
+            maybeAutoDetectAfterLoad();
+            return;
+          }
+
+          // 3. Word (.docx)
+          if (ext === 'docx' || mime.includes('wordprocessingml')) {
+            const buffer = await readFileAs(file, 'arrayBuffer');
+            let html = '';
+            let usedNative = false;
+            try {
+              await ensureLibrary('mammoth', (msg) => setStatus('loading', `Đang xử lý "${name}"...`, msg));
+              const result = await window.mammoth.convertToHtml({ arrayBuffer: buffer });
+              html = result.value || '';
+            } catch (_) {
+              // Automatic zero-CDN fallback (works in Preview iframe & offline)
+              setStatus('loading', `Đang đọc "${name}" bằng bộ đọc Word nội bộ...`, 'Không cần tải thư viện ngoài...');
+              html = await parseDocxNative(buffer);
+              usedNative = true;
+            }
+            if (!html || !html.trim()) {
+              throw new Error('File Word không có nội dung văn bản hiển thị được.');
+            }
+            resetDocumentContent('docx', name);
+            state.docHtml = `<div class="docx-render">${html}</div>`;
+            setStatus(
+              'success',
+              `Đã tải Word: ${name} (${sizeStr})`,
+              usedNative
+                ? 'Đã mở trực tiếp bằng bộ đọc Word nội bộ (không cần CDN).'
+                : 'Văn bản đã sẵn sàng để thiết lập vùng ký.'
+            );
+            renderAll();
+            maybeAutoDetectAfterLoad();
+            return;
+          }
+
+          if (ext === 'doc') {
+            setStatus(
+              'error',
+              `Định dạng Word cũ (.doc) chưa được trình duyệt hỗ trợ trực tiếp.`,
+              'Vui lòng lưu lại file dưới dạng .docx hoặc .pdf rồi tải lên.'
+            );
+            return;
+          }
+
+          // 4. Excel & CSV
+          if (['xlsx', 'xls', 'csv'].includes(ext) || mime.includes('spreadsheet') || mime === 'text/csv') {
+            if (ext === 'csv') {
+              try {
+                await ensureLibrary('xlsx', (msg) => setStatus('loading', `Đang xử lý "${name}"...`, msg));
+                const text = await readFileAs(file, 'text');
+                const wb = window.XLSX.read(text, { type: 'string' });
+                loadWorkbookIntoState(wb, name);
+              } catch (_) {
+                const text = await readFileAs(file, 'text');
+                resetDocumentContent('excel', name);
+                state.docHtml = `<div class="excel-render">${parseCsvFallback(text)}</div>`;
+              }
+            } else {
+              const buffer = await readFileAs(file, 'arrayBuffer');
+              try {
+                await ensureLibrary('xlsx', (msg) => setStatus('loading', `Đang xử lý "${name}"...`, msg));
+                const wb = window.XLSX.read(new Uint8Array(buffer), { type: 'array' });
+                loadWorkbookIntoState(wb, name);
+              } catch (cdnErr) {
+                if (ext === 'xlsx') {
+                  setStatus('loading', `Đang đọc "${name}" bằng bộ đọc Excel nội bộ...`, 'Không cần tải thư viện ngoài...');
+                  const nativeSheets = await parseXlsxNative(buffer);
+                  resetDocumentContent('excel', name);
+                  state.excelSheets = nativeSheets;
+                  state.activeSheet = nativeSheets.names[0] || '';
+                  state.docHtml = nativeSheets.htmlBySheet[state.activeSheet] || '<div class="excel-render"><p>Trang tính trống.</p></div>';
+                } else {
+                  throw cdnErr;
+                }
+              }
+            }
+            setStatus('success', `Đã tải bảng tính: ${name} (${sizeStr})`, 'Bạn có thể vẽ hoặc tự nhận diện vùng ký bên dưới.');
+            renderAll();
+            maybeAutoDetectAfterLoad();
+            return;
+          }
+
+          // Unsupported format
+          setStatus(
+            'error',
+            `Định dạng file "${name}" chưa được hỗ trợ.`,
+            'Vui lòng chọn Ảnh (JPG, PNG, WEBP), PDF, Word (.docx) hoặc Excel (.xlsx, .xls, .csv).'
+          );
+        } catch (err) {
+          console.error(err);
+          const isCdnErr = /CDN|thư viện|mạng/i.test(err.message || '');
+          setStatus(
+            'error',
+            `Lỗi khi mở "${name}"`,
+            err.message || 'File có thể bị hỏng hoặc đặt mật khẩu bảo vệ.',
+            isCdnErr
+          );
+        }
+      }
+
+      function loadWorkbookIntoState(wb, name) {
+        resetDocumentContent('excel', name);
+        const names = wb.SheetNames || [];
+        const htmlBySheet = {};
+        names.forEach((sn) => {
+          const ws = wb.Sheets[sn];
+          htmlBySheet[sn] = `<div class="excel-render">${window.XLSX.utils.sheet_to_html(ws)}</div>`;
+        });
+        state.excelSheets = { names, htmlBySheet };
+        state.activeSheet = names[0] || '';
+        state.docHtml = htmlBySheet[state.activeSheet] || '<div class="excel-render"><p>Trang tính trống.</p></div>';
+      }
+
+      function resetDocumentContent(docType, fileName) {
+        state.contractId = generateId('SVN');
+        state.mode = 'admin';
+        state.docType = docType;
+        state.fileName = fileName;
+        state.docHtml = '';
+        state.docImages = [];
+        state.pdfTextItems = [];
+        state.excelSheets = null;
+        state.activeSheet = '';
+        state.zones = [];
+        state.completedAt = null;
+        state.selectedZoneId = null;
+        if (window.location.hash) {
+          history.replaceState(null, '', window.location.pathname + window.location.search);
+        }
+      }
+
+      function loadSampleContract() {
+        resetDocumentContent('sample', 'Hop_Dong_Dich_Vu_SignVN_Mau.html');
+        const today = new Date();
+        const dd = String(today.getDate()).padStart(2, '0');
+        const mm = String(today.getMonth() + 1).padStart(2, '0');
+        const yyyy = today.getFullYear();
+
+        state.docHtml = `
+          <div class="sample-contract">
+            <div class="quoc-hieu">
+              <div class="line1">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</div>
+              <div class="line2">Độc lập - Tự do - Hạnh phúc</div>
+            </div>
+            <h2>HỢP ĐỒNG CUNG CẤP DỊCH VỤ</h2>
+            <div class="contract-no">Số: ${state.contractId} — Lập ngày ${dd}/${mm}/${yyyy}</div>
+
+            <p><strong>BÊN A (Bên sử dụng dịch vụ):</strong> Công ty TNHH Giải Pháp Số Minh Khang<br/>
+            Đại diện: Ông Nguyễn Văn An — Chức vụ: Giám đốc<br/>
+            Địa chỉ: Quận 1, TP. Hồ Chí Minh</p>
+
+            <p><strong>BÊN B (Bên cung cấp dịch vụ):</strong> Công ty Cổ Phần Công Nghệ SignVN<br/>
+            Đại diện: Bà Trần Thị Bích Ngọc — Chức vụ: Phó Giám đốc<br/>
+            Địa chỉ: Quận Cầu Giấy, TP. Hà Nội</p>
+
+            <div class="clause-title">Điều 1. Nội dung dịch vụ</div>
+            <p>Bên B đồng ý cung cấp và triển khai giải pháp chuyển đổi số, quản lý văn bản và ký kết hợp đồng điện tử cho Bên A theo đúng tiến độ và tiêu chuẩn kỹ thuật đã thống nhất.</p>
+
+            <div class="clause-title">Điều 2. Giá trị hợp đồng &amp; Thanh toán</div>
+            <p>Tổng giá trị hợp đồng là <strong>45.000.000 VNĐ</strong> (Bằng chữ: Bốn mươi lăm triệu đồng chẵn). Bên A thanh toán làm 02 đợt bằng hình thức chuyển khoản ngân hàng.</p>
+
+            <div class="clause-title">Điều 3. Hiệu lực &amp; Cam kết chung</div>
+            <p>Hợp đồng này có hiệu lực kể từ thời điểm đại diện hai bên hoàn tất ký xác nhận điện tử kèm dấu thời gian thực trên hệ thống SignVN. Sau khi đủ chữ ký, văn bản được khóa vĩnh viễn và có giá trị lưu trữ ngang nhau cho mỗi bên.</p>
+
+            <div class="sig-footer-grid">
+              <div>
+                <div class="sig-party-title">ĐẠI DIỆN BÊN A</div>
+                <div class="sig-party-note">(Ký xác nhận điện tử)</div>
+              </div>
+              <div>
+                <div class="sig-party-title">ĐẠI DIỆN BÊN B</div>
+                <div class="sig-party-note">(Ký xác nhận điện tử)</div>
+              </div>
+            </div>
+          </div>
+        `;
+
+        // Pre-place 2 neat signature zones so user can test immediately or edit/add more
+        state.zones = [
+          {
+            id: generateId('Z'),
+            label: 'Bên A',
+            xPct: 8,
+            yPct: 81,
+            wPct: 38,
+            hPct: 12,
+            signed: false,
+            signatureDataUrl: null,
+            signedAt: null
+          },
+          {
+            id: generateId('Z'),
+            label: 'Bên B',
+            xPct: 54,
+            yPct: 81,
+            wPct: 38,
+            hPct: 12,
+            signed: false,
+            signatureDataUrl: null,
+            signedAt: null
+          }
+        ];
+
+        setStatus(
+          'success',
+          'Đã mở Hợp đồng mẫu (có sẵn 2 vùng ký Bên A & Bên B)',
+          'Bạn có thể di chuyển, đổi kích thước, vẽ thêm vùng ký hoặc bấm "Tạo Link & Chuyển sang chế độ Ký" để test ngay.'
+        );
+        renderAll();
+      }
+
+      // ============================================================
+      // Rendering UI
+      // ============================================================
+      function renderAll() {
+        const hasDoc = Boolean(state.docType);
+
+        // Stepper
+        el.step1.className = 'step-item ' + (state.mode === 'admin' ? 'active' : 'done');
+        el.step2.className = 'step-item ' + (state.mode === 'sign' ? 'active' : state.mode === 'locked' ? 'done' : '');
+        el.step3.className = 'step-item ' + (state.mode === 'locked' ? 'done' : '');
+
+        // Header New Contract button
+        el.btnNewContract.style.display = hasDoc ? 'inline-flex' : 'none';
+
+        // Upload panel visible in admin mode
+        el.uploadPanel.style.display = state.mode === 'admin' ? 'block' : 'none';
+
+        // Admin toolbar
+        el.adminToolbar.classList.toggle('visible', hasDoc && state.mode === 'admin');
+        el.drawModeBanner.classList.toggle('visible', hasDoc && state.mode === 'admin' && state.drawMode);
+        el.btnToggleDraw.classList.toggle('active', state.drawMode);
+        el.btnToggleDraw.querySelector('span').textContent = state.drawMode
+          ? 'Đang vẽ (Bấm để cuộn)'
+          : 'Kéo để vẽ vùng ký';
+        el.zoneCounter.textContent = `${state.zones.length} vùng ký`;
+        el.btnCreateLink.disabled = state.zones.length === 0;
+
+        // Mode banner (Sign / Locked)
+        if (state.mode === 'sign') {
+          const remaining = state.zones.filter((z) => !z.signed).length;
+          el.modeBanner.className = 'mode-banner visible signing';
+          el.bannerTitle.innerHTML = `<span>✍️ Chế độ Người ký — Mã hợp đồng: ${escapeHtml(state.contractId)}</span>`;
+          el.bannerDesc.textContent =
+            `Mọi vùng khác trên văn bản đã được khóa. Chạm vào ${remaining} ô ký đang nhấp nháy bên dưới để ký tên.`;
+          el.linkBox.style.display = 'flex';
+          el.shareLinkInput.value = getShareUrl();
+          el.btnDownloadPdf.style.display = 'none';
+          el.btnPrintDoc.style.display = 'none';
+          el.lockedDownloadBar.style.display = 'none';
+        } else if (state.mode === 'locked') {
+          el.modeBanner.className = 'mode-banner visible locked';
+          el.bannerTitle.innerHTML = `<span>🔒 HỢP ĐỒNG ĐÃ HOÀN TẤT &amp; KHÓA VĨNH VIỄN</span>`;
+          el.bannerDesc.textContent =
+            `Mã ${state.contractId} — Đủ ${state.zones.length}/${state.zones.length} chữ ký hợp lệ lúc ${state.completedAt || ''}. Hợp đồng đã đóng băng và không thể chỉnh sửa.`;
+          el.linkBox.style.display = 'flex';
+          el.shareLinkInput.value = getShareUrl();
+          el.btnDownloadPdf.style.display = 'inline-flex';
+          el.btnPrintDoc.style.display = 'inline-flex';
+          el.lockedDownloadBar.style.display = 'flex';
+        } else {
+          el.modeBanner.className = 'mode-banner';
+          el.btnDownloadPdf.style.display = 'none';
+          el.lockedDownloadBar.style.display = 'none';
+        }
+
+        // Document Stage
+        el.stageCard.classList.toggle('visible', hasDoc);
+        if (hasDoc) {
+          renderSheetTabs();
+          renderDocumentBody();
+          renderZones();
+        }
+
+        // Summary list
+        el.zonesSummary.classList.toggle('visible', hasDoc && state.zones.length > 0);
+        if (hasDoc && state.zones.length > 0) {
+          renderSummary();
+        }
+      }
+
+      function renderSheetTabs() {
+        if (state.excelSheets && state.excelSheets.names.length > 1) {
+          el.sheetTabs.classList.add('visible');
+          el.sheetTabs.innerHTML = '';
+          state.excelSheets.names.forEach((name) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'sheet-tab' + (name === state.activeSheet ? ' active' : '');
+            btn.textContent = name;
+            btn.onclick = () => {
+              state.activeSheet = name;
+              state.docHtml = state.excelSheets.htmlBySheet[name];
+              renderDocumentBody();
+              renderSheetTabs();
+            };
+            el.sheetTabs.appendChild(btn);
+          });
+        } else {
+          el.sheetTabs.classList.remove('visible');
+        }
+      }
+
+      const A4_WIDTH_PX = 794;
+      let a4ZoomMode = 'fit'; // 'fit' | 'manual'
+      let a4ManualScale = 1;
+
+      function updateA4Scale() {
+        const stageScroll = document.getElementById('stageScroll');
+        const scaleBox = document.getElementById('a4ScaleBox');
+        const zoomLabel = document.getElementById('zoomPctLabel');
+        if (!stageScroll || !scaleBox || !el.docWrapper) return;
+
+        const availW = Math.max(240, stageScroll.clientWidth - 20);
+        const fitScale = Math.min(1, availW / A4_WIDTH_PX);
+        const scale = a4ZoomMode === 'fit' ? fitScale : a4ManualScale;
+
+        el.docWrapper.style.transform = `scale(${scale})`;
+        const unscaledH = Math.max(1123, el.docWrapper.offsetHeight || 1123);
+        scaleBox.style.width = Math.round(A4_WIDTH_PX * scale) + 'px';
+        scaleBox.style.height = Math.round(unscaledH * scale) + 'px';
+
+        if (zoomLabel) {
+          zoomLabel.textContent = Math.round(scale * 100) + '%';
+        }
+      }
+
+      window.addEventListener('resize', () => {
+        if (state.docType) updateA4Scale();
+      });
+
+      document.getElementById('btnZoomFit').addEventListener('click', () => {
+        a4ZoomMode = 'fit';
+        updateA4Scale();
+      });
+      document.getElementById('btnZoomIn').addEventListener('click', () => {
+        const cur = parseInt(document.getElementById('zoomPctLabel').textContent, 10) / 100 || 0.5;
+        a4ZoomMode = 'manual';
+        a4ManualScale = Math.min(1.5, Math.round((cur + 0.15) * 100) / 100);
+        updateA4Scale();
+      });
+      document.getElementById('btnZoomOut').addEventListener('click', () => {
+        const cur = parseInt(document.getElementById('zoomPctLabel').textContent, 10) / 100 || 0.5;
+        a4ZoomMode = 'manual';
+        a4ManualScale = Math.max(0.3, Math.round((cur - 0.15) * 100) / 100);
+        updateA4Scale();
+      });
+
+      function renderDocumentBody() {
+        el.docWrapper.classList.toggle('signer-locked', state.mode !== 'admin');
+        if (state.docImages && state.docImages.length > 0) {
+          el.docContent.innerHTML = state.docImages
+            .map((src, i) =>
+              state.docType === 'pdf'
+                ? `<div class="pdf-page-wrap"><img class="doc-image" src="${src}" alt="Trang ${i + 1}" draggable="false" /></div>`
+                : `<img class="doc-image" src="${src}" alt="${escapeHtml(state.fileName)}" draggable="false" />`
+            )
+            .join('');
+          el.docContent.querySelectorAll('img').forEach((img) => {
+            img.addEventListener('load', updateA4Scale);
+          });
+        } else {
+          el.docContent.innerHTML = state.docHtml;
+        }
+        requestAnimationFrame(updateA4Scale);
+      }
+
+      function renderZones() {
+        el.zonesOverlay.className =
+          'zones-overlay' +
+          (state.mode === 'admin' && state.drawMode ? ' draw-active' : '') +
+          (state.mode !== 'admin' ? ' signer-lock' : '');
+
+        el.zonesOverlay.innerHTML = '';
+
+        state.zones.forEach((zone, index) => {
+          const box = document.createElement('div');
+          box.className = 'sig-zone';
+          box.dataset.zoneId = zone.id;
+          box.style.left = zone.xPct + '%';
+          box.style.top = zone.yPct + '%';
+          box.style.width = zone.wPct + '%';
+          box.style.height = zone.hPct + '%';
+
+          if (state.mode === 'admin') {
+            box.classList.add('mode-admin');
+            if (state.selectedZoneId === zone.id) box.classList.add('selected');
+
+            box.innerHTML = `
+              <div class="zone-label-bar" title="Kéo để di chuyển • Nhấn đúp đổi tên">✥ ${index + 1}. ${escapeHtml(zone.label)}</div>
+              <button type="button" class="zone-delete-btn" title="Xóa vùng ký" aria-label="Xóa vùng ký">&times;</button>
+              <div class="zone-placeholder">
+                <div class="zone-placeholder-title">Vùng ký: ${escapeHtml(zone.label)}</div>
+                <div class="zone-placeholder-sub">${state.selectedZoneId === zone.id ? 'Đang chọn • Kéo để di chuyển' : 'Chạm để chọn • Kéo thanh xanh để di chuyển'}</div>
+              </div>
+              <div class="zone-resize-handle" title="Kéo để thay đổi kích thước">
+                <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M2 10L10 2M6 10L10 6"/>
+                </svg>
+              </div>
+            `;
+
+            // Delete zone
+            box.querySelector('.zone-delete-btn').addEventListener('pointerdown', (e) => {
+              e.stopPropagation();
+            });
+            box.querySelector('.zone-delete-btn').addEventListener('click', (e) => {
+              e.stopPropagation();
+              state.zones = state.zones.filter((z) => z.id !== zone.id);
+              renderAll();
+            });
+
+            // Double click label to rename
+            box.querySelector('.zone-label-bar').addEventListener('dblclick', (e) => {
+              e.stopPropagation();
+              const newName = prompt('Đổi tên vai trò người ký:', zone.label);
+              if (newName && newName.trim()) {
+                zone.label = newName.trim();
+                renderAll();
+              }
+            });
+
+            // Drag & Resize handlers
+            attachZoneDragResize(box, zone);
+          } else if (zone.signed) {
+            // Single-use locked signed box
+            box.classList.add('mode-signed');
+            box.innerHTML = `
+              <div class="signed-inner">
+                <div class="signed-img-wrap">
+                  <img src="${zone.signatureDataUrl}" alt="Chữ ký ${escapeHtml(zone.label)}" draggable="false" />
+                </div>
+                <div class="signed-meta">
+                  <span class="signed-badge">🔒 Đã ký &amp; Khóa</span>
+                  <span class="signed-role">${escapeHtml(zone.label)}</span>
+                  <span class="signed-time">${escapeHtml(zone.signedAt)}</span>
+                </div>
+              </div>
+            `;
+          } else {
+            // Pending signer zone
+            box.classList.add('mode-sign-pending');
+            box.innerHTML = `
+              <div class="zone-placeholder">
+                <div class="zone-placeholder-title">✍️ Chạm để ký (${escapeHtml(zone.label)})</div>
+                <div class="zone-placeholder-sub">Nhấn vào đây để mở bảng ký tên</div>
+              </div>
+            `;
+            box.addEventListener('click', (e) => {
+              e.stopPropagation();
+              if (state.mode === 'sign' && !zone.signed) {
+                openSignatureModal(zone.id);
+              }
+            });
+          }
+
+          el.zonesOverlay.appendChild(box);
+        });
+      }
+
+      function renderSummary() {
+        const signedCount = state.zones.filter((z) => z.signed).length;
+        el.summaryProgress.textContent = `Đã hoàn tất: ${signedCount}/${state.zones.length}`;
+        el.summaryGrid.innerHTML = state.zones
+          .map((z, idx) => `
+            <div class="summary-chip ${z.signed ? 'signed' : ''}">
+              <div style="min-width:0;">
+                <div style="font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                  ${idx + 1}. ${escapeHtml(z.label)}
+                </div>
+                ${z.signedAt ? `<div style="font-family:var(--font-mono); font-size:11px; color:var(--text-secondary);">${escapeHtml(z.signedAt)}</div>` : ''}
+              </div>
+              <span class="chip-status ${z.signed ? 'done' : 'pending'}">
+                ${z.signed ? '🔒 Đã khóa' : state.mode === 'admin' ? 'Sẵn sàng' : 'Chờ ký'}
+              </span>
+            </div>
+          `)
+          .join('');
+      }
+
+      function getShareUrl() {
+        const base = window.location.href.split('#')[0];
+        return `${base}#sign=${state.contractId}`;
+      }
+
+      // ============================================================
+      // Admin: Draw, Drag & Resize Zones (Pointer Events for Touch + Mouse)
+      // ============================================================
+      function attachZoneDragResize(box, zone) {
+        const resizeHandle = box.querySelector('.zone-resize-handle');
+
+        // Tap unselected zone on touch to select it (without blocking page scroll)
+        box.addEventListener('click', (e) => {
+          if (state.mode !== 'admin') return;
+          if (e.target.closest('.zone-delete-btn') || e.target.closest('.zone-resize-handle')) return;
+          e.stopPropagation();
+          if (state.selectedZoneId !== zone.id) {
+            state.selectedZoneId = zone.id;
+            renderZones();
+          }
+        });
+
+        // Move: on touch, only drag if grabbing the blue label bar OR zone is already selected
+        box.addEventListener('pointerdown', (e) => {
+          if (state.mode !== 'admin') return;
+          if (e.target.closest('.zone-delete-btn') || e.target.closest('.zone-resize-handle')) return;
+
+          const grabbedMoveBar = Boolean(e.target.closest('.zone-label-bar'));
+          if (e.pointerType === 'touch' && !grabbedMoveBar && state.selectedZoneId !== zone.id) {
+            // Let the user scroll the page smoothly without accidentally moving the box
+            return;
+          }
+
+          e.preventDefault();
+          e.stopPropagation();
+          if (state.selectedZoneId !== zone.id) {
+            state.selectedZoneId = zone.id;
+            box.classList.add('selected');
+          }
+
+          const rect = el.docWrapper.getBoundingClientRect();
+          const startX = e.clientX;
+          const startY = e.clientY;
+          const origX = zone.xPct;
+          const origY = zone.yPct;
+
+          box.setPointerCapture(e.pointerId);
+
+          const onMove = (ev) => {
+            const dxPct = ((ev.clientX - startX) / rect.width) * 100;
+            const dyPct = ((ev.clientY - startY) / rect.height) * 100;
+            zone.xPct = Math.max(0, Math.min(100 - zone.wPct, origX + dxPct));
+            zone.yPct = Math.max(0, Math.min(100 - zone.hPct, origY + dyPct));
+            box.style.left = zone.xPct + '%';
+            box.style.top = zone.yPct + '%';
+          };
+
+          const onUp = () => {
+            box.removeEventListener('pointermove', onMove);
+            box.removeEventListener('pointerup', onUp);
+            box.removeEventListener('pointercancel', onUp);
+          };
+
+          box.addEventListener('pointermove', onMove);
+          box.addEventListener('pointerup', onUp);
+          box.addEventListener('pointercancel', onUp);
+        });
+
+        // Resize
+        resizeHandle.addEventListener('pointerdown', (e) => {
+          if (state.mode !== 'admin') return;
+          e.preventDefault();
+          e.stopPropagation();
+
+          const rect = el.docWrapper.getBoundingClientRect();
+          const startX = e.clientX;
+          const startY = e.clientY;
+          const origW = zone.wPct;
+          const origH = zone.hPct;
+
+          resizeHandle.setPointerCapture(e.pointerId);
+
+          const onMove = (ev) => {
+            const dwPct = ((ev.clientX - startX) / rect.width) * 100;
+            const dhPct = ((ev.clientY - startY) / rect.height) * 100;
+            const minWPct = (76 / Math.max(rect.width, 200)) * 100;
+            const minHPct = (42 / Math.max(rect.height, 200)) * 100;
+            zone.wPct = Math.max(minWPct, Math.min(100 - zone.xPct, origW + dwPct));
+            zone.hPct = Math.max(minHPct, Math.min(100 - zone.yPct, origH + dhPct));
+            box.style.width = zone.wPct + '%';
+            box.style.height = zone.hPct + '%';
+          };
+
+          const onUp = () => {
+            resizeHandle.removeEventListener('pointermove', onMove);
+            resizeHandle.removeEventListener('pointerup', onUp);
+            resizeHandle.removeEventListener('pointercancel', onUp);
+          };
+
+          resizeHandle.addEventListener('pointermove', onMove);
+          resizeHandle.addEventListener('pointerup', onUp);
+          resizeHandle.addEventListener('pointercancel', onUp);
+        });
+      }
+
+      // Tap outside any zone to deselect so page scrolling is 100% free
+      el.docWrapper.addEventListener('click', (e) => {
+        if (state.mode === 'admin' && !state.drawMode && !e.target.closest('.sig-zone') && state.selectedZoneId) {
+          state.selectedZoneId = null;
+          renderZones();
+        }
+      });
+
+      // Draw new zone by dragging directly on overlay (auto-exits drawMode after 1 zone so scroll unlocks)
+      el.zonesOverlay.addEventListener('pointerdown', (e) => {
+        if (state.mode !== 'admin' || !state.drawMode) return;
+        if (e.target !== el.zonesOverlay) return;
+        e.preventDefault();
+
+        const rect = el.docWrapper.getBoundingClientRect();
+        const startX = e.clientX - rect.left;
+        const startY = e.clientY - rect.top;
+
+        const draft = document.createElement('div');
+        draft.className = 'draft-rect';
+        el.zonesOverlay.appendChild(draft);
+        el.zonesOverlay.setPointerCapture(e.pointerId);
+
+        let curLeft = startX, curTop = startY, curW = 0, curH = 0;
+
+        const onMove = (ev) => {
+          const x = Math.max(0, Math.min(rect.width, ev.clientX - rect.left));
+          const y = Math.max(0, Math.min(rect.height, ev.clientY - rect.top));
+          curLeft = Math.min(startX, x);
+          curTop = Math.min(startY, y);
+          curW = Math.abs(x - startX);
+          curH = Math.abs(y - startY);
+          draft.style.left = curLeft + 'px';
+          draft.style.top = curTop + 'px';
+          draft.style.width = curW + 'px';
+          draft.style.height = curH + 'px';
+        };
+
+        const onUp = () => {
+          el.zonesOverlay.removeEventListener('pointermove', onMove);
+          el.zonesOverlay.removeEventListener('pointerup', onUp);
+          el.zonesOverlay.removeEventListener('pointercancel', onUp);
+          draft.remove();
+
+          if (curW < 36 || curH < 24) {
+            // Treat tap in draw mode as placing a standard-sized zone at tap point
+            curW = Math.min(260, rect.width * 0.36);
+            curH = 82;
+            curLeft = Math.max(0, Math.min(rect.width - curW, startX - curW / 2));
+            curTop = Math.max(0, Math.min(rect.height - curH, startY - curH / 2));
+          }
+
+          const label = getNextRoleLabel();
+          const newZone = {
+            id: generateId('Z'),
+            label,
+            xPct: (curLeft / rect.width) * 100,
+            yPct: (curTop / rect.height) * 100,
+            wPct: Math.max((76 / rect.width) * 100, (curW / rect.width) * 100),
+            hPct: Math.max((42 / rect.height) * 100, (curH / rect.height) * 100),
+            signed: false,
+            signatureDataUrl: null,
+            signedAt: null
+          };
+          state.zones.push(newZone);
+          state.selectedZoneId = newZone.id;
+          state.drawMode = false; // Auto-unlock scrolling right after drawing
+          suggestNextRoleName();
+          renderAll();
+          showToast(`Đã tạo vùng ký "${label}" — Đã tự mở lại cuộn trang`);
+        };
+
+        el.zonesOverlay.addEventListener('pointermove', onMove);
+        el.zonesOverlay.addEventListener('pointerup', onUp);
+        el.zonesOverlay.addEventListener('pointercancel', onUp);
+      });
+
+      function getNextRoleLabel() {
+        const val = el.roleLabelInput.value.trim();
+        return val || `Người ký ${state.zones.length + 1}`;
+      }
+
+      function suggestNextRoleName() {
+        const presets = ['Bên A', 'Bên B', 'Người làm chứng', 'Đại diện pháp luật'];
+        const nextIdx = state.zones.length;
+        el.roleLabelInput.value = presets[nextIdx] || `Người ký ${nextIdx + 1}`;
+      }
+
+      function addQuickZone() {
+        const rect = el.docWrapper.getBoundingClientRect();
+        const unscaledH = Math.max(el.docWrapper.offsetHeight || 1123, 460);
+        const wPct = 36;
+        const hPct = Math.min(18, (96 / unscaledH) * 100);
+        const offset = (state.zones.length % 3) * 6;
+        const label = getNextRoleLabel();
+
+        // Drop right into the center of the user's current visible scroll area
+        const scaledH = Math.max(rect.height, 200);
+        const visibleTop = Math.max(0, -rect.top);
+        const visibleBottom = Math.min(scaledH, window.innerHeight - rect.top);
+        const centerY = visibleBottom > visibleTop ? (visibleTop + visibleBottom) / 2 : scaledH * 0.5;
+        const yPct = Math.max(2, Math.min(100 - hPct, (centerY / scaledH) * 100 - hPct / 2));
+
+        const newZone = {
+          id: generateId('Z'),
+          label,
+          xPct: Math.min(100 - wPct, 14 + offset),
+          yPct,
+          wPct,
+          hPct,
+          signed: false,
+          signatureDataUrl: null,
+          signedAt: null
+        };
+        state.zones.push(newZone);
+        state.selectedZoneId = newZone.id;
+        state.drawMode = false;
+        suggestNextRoleName();
+        renderAll();
+        showToast(`Đã thêm ô ký "${label}" ngay vùng đang xem`);
+      }
+
+      // ============================================================
+      // Smart Auto-Detect Signature Section Engine (Vietnamese Contracts)
+      // ============================================================
+      const SIG_PARTY_PATTERNS = [
+        { regex: /(?:đại\s+diện\s+)?bên\s+cấp\s+quyền/i, label: 'Bên cấp quyền' },
+        { regex: /(?:đại\s+diện\s+)?bên\s+được\s+cấp\s+quyền/i, label: 'Bên được cấp quyền' },
+        { regex: /(?:đại\s+diện\s+)?bên\s+chuyển\s+nhượng/i, label: 'Bên chuyển nhượng' },
+        { regex: /(?:đại\s+diện\s+)?bên\s+nhận\s+chuyển\s+nhượng/i, label: 'Bên nhận chuyển nhượng' },
+        { regex: /(?:đại\s+diện\s+)?bên\s+cho\s+thuê/i, label: 'Bên cho thuê' },
+        { regex: /(?:đại\s+diện\s+)?bên\s+thuê/i, label: 'Bên thuê' },
+        { regex: /(?:đại\s+diện\s+)?bên\s+cung\s+cấp/i, label: 'Bên cung cấp' },
+        { regex: /(?:đại\s+diện\s+)?bên\s+sử\s+dụng/i, label: 'Bên sử dụng' },
+        { regex: /(?:đại\s+diện\s+)?bên\s+giao/i, label: 'Bên giao' },
+        { regex: /(?:đại\s+diện\s+)?bên\s+nhận/i, label: 'Bên nhận' },
+        { regex: /(?:đại\s+diện\s+)?bên\s+bán/i, label: 'Bên bán' },
+        { regex: /(?:đại\s+diện\s+)?bên\s+mua/i, label: 'Bên mua' },
+        { regex: /(?:đại\s+diện\s+)?bên\s+a\b/i, label: 'Đại diện Bên A' },
+        { regex: /(?:đại\s+diện\s+)?bên\s+b\b/i, label: 'Đại diện Bên B' },
+        { regex: /(?:đại\s+diện\s+)?bên\s+c\b/i, label: 'Đại diện Bên C' },
+        { regex: /người\s+sử\s+dụng\s+lao\s+động/i, label: 'Người sử dụng LĐ' },
+        { regex: /người\s+lao\s+động/i, label: 'Người lao động' },
+        { regex: /người\s+làm\s+chứng/i, label: 'Người làm chứng' },
+        { regex: /tác\s+giả|chủ\s+sở\s+hữu/i, label: 'Tác giả / Chủ sở hữu' },
+        { regex: /(?:tổng\s+)?giám\s+đốc/i, label: 'Giám đốc' },
+        { regex: /kế\s+toán\s+trưởng/i, label: 'Kế toán trưởng' },
+        { regex: /người\s+lập\s+(?:biểu|phiếu|hợp\s+đồng)/i, label: 'Người lập' }
+      ];
+
+      const SIG_NOTE_REGEX = /\(?\s*ký(?:\s*,|\s+và|\s+tên|\s+xác\s+nhận|\s+đóng\s+dấu|\s+ghi\s+rõ)/i;
+
+      function extractPartyMatches(text) {
+        const clean = (text || '').replace(/\s+/g, ' ').trim();
+        if (!clean || clean.length > 95) return [];
+        const found = [];
+        for (const p of SIG_PARTY_PATTERNS) {
+          const m = clean.match(p.regex);
+          if (m) {
+            // Avoid substring collision (e.g. "Bên được cấp quyền" also matching "Bên cấp quyền" or "Bên thuê" matching "Bên cho thuê")
+            const start = m.index;
+            const end = start + m[0].length;
+            const overlaps = found.some((f) => !(end <= f.start || start >= f.end));
+            if (!overlaps) {
+              found.push({ label: p.label, start, end });
+            }
+          }
+        }
+        found.sort((a, b) => a.start - b.start);
+        return found;
+      }
+
+      function deduplicateDetectedZones(candidates, docH) {
+        const accepted = [];
+        const yThreshPct = (55 / Math.max(docH, 400)) * 100;
+        for (const c of candidates) {
+          const dup = accepted.find(
+            (a) => Math.abs(a.xPct - c.xPct) < 18 && Math.abs(a.yPct - c.yPct) < yThreshPct
+          );
+          if (!dup) accepted.push(c);
+        }
+        return accepted;
+      }
+
+      function autoDetectSignatureZones({ isAuto = false } = {}) {
+        if (!state.docType || state.mode !== 'admin') return;
+
+        const wrapRect = el.docWrapper.getBoundingClientRect();
+        const docW = Math.max(wrapRect.width, 200);
+        const docH = Math.max(wrapRect.height, 200);
+        const unscaledH = Math.max(el.docWrapper.offsetHeight || 1123, 460);
+        const defaultHPct = Math.min(16, (96 / unscaledH) * 100);
+        let detected = [];
+
+        // Strategy 1: HTML DOM scan (Word .docx, Excel, CSV, Sample contract)
+        if (state.docType !== 'image' && state.docType !== 'pdf') {
+          const nodes = Array.from(el.docContent.querySelectorAll('td, th, p, h2, h3, h4, .sig-party-title'));
+          const scored = [];
+
+          nodes.forEach((node) => {
+            // Skip container nodes that have nested block children matched separately
+            if (node.tagName === 'TD' && node.querySelector('table')) return;
+            const text = (node.innerText || node.textContent || '').replace(/\s+/g, ' ').trim();
+            if (!text || text.length > 95) return;
+
+            const r = node.getBoundingClientRect();
+            if (r.width < 10 || r.height < 6) return;
+            const relTop = r.top - wrapRect.top;
+            const relBottom = r.bottom - wrapRect.top;
+            const relLeft = r.left - wrapRect.left;
+            const yRatio = relTop / docH;
+
+            // Only look in the bottom 55% of multi-paragraph docs (or anywhere for short docs)
+            if (docH > 650 && yRatio < 0.45) return;
+
+            const parties = extractPartyMatches(text);
+            const isNote = SIG_NOTE_REGEX.test(text);
+
+            if (parties.length >= 2) {
+              // Two party headers on the SAME line (e.g. "BÊN A       BÊN B" separated by tabs)
+              const gapY = Math.min(docH - 92, relBottom + 18);
+              const yPct = Math.max(0, Math.min(100 - defaultHPct, (gapY / docH) * 100));
+              const count = Math.min(parties.length, 3);
+              const colW = count === 2 ? 40 : 28;
+              const xs = count === 2 ? [6, 54] : [4, 36, 68];
+              for (let i = 0; i < count; i++) {
+                scored.push({
+                  priority: 3,
+                  label: parties[i].label,
+                  xPct: xs[i],
+                  yPct,
+                  wPct: colW,
+                  hPct: defaultHPct
+                });
+              }
+            } else if (parties.length === 1) {
+              const colWPct = Math.min(44, Math.max(30, (r.width / docW) * 100));
+              const centerXPct = ((relLeft + r.width / 2) / docW) * 100;
+              const xPct = Math.max(3, Math.min(100 - colWPct - 3, centerXPct - colWPct / 2));
+              const gapY = Math.min(docH - 92, relBottom + 22);
+              const yPct = Math.max(0, Math.min(100 - defaultHPct, (gapY / docH) * 100));
+              scored.push({
+                priority: 2,
+                label: parties[0].label,
+                xPct,
+                yPct,
+                wPct: colWPct,
+                hPct: defaultHPct
+              });
+            } else if (isNote) {
+              const colWPct = Math.min(42, Math.max(30, (r.width / docW) * 100));
+              const centerXPct = ((relLeft + r.width / 2) / docW) * 100;
+              const xPct = Math.max(3, Math.min(100 - colWPct - 3, centerXPct - colWPct / 2));
+              const gapY = Math.min(docH - 92, relBottom + 10);
+              const yPct = Math.max(0, Math.min(100 - defaultHPct, (gapY / docH) * 100));
+              scored.push({
+                priority: 1,
+                label: xPct < 45 ? 'Bên A' : 'Bên B',
+                xPct,
+                yPct,
+                wPct: colWPct,
+                hPct: defaultHPct
+              });
+            }
+          });
+
+          // Prefer higher-priority party header detections over generic "(Ký tên)" notes
+          const highPriority = scored.filter((s) => s.priority >= 2);
+          const pool = highPriority.length > 0 ? highPriority : scored;
+          // If there are multiple matches, prefer those closest to the bottom of the document
+          pool.sort((a, b) => b.yPct - a.yPct);
+          detected = deduplicateDetectedZones(pool, docH).slice(0, 4);
+          detected.sort((a, b) => (Math.abs(a.yPct - b.yPct) < 5 ? a.xPct - b.xPct : a.yPct - b.yPct));
+        }
+
+        // Strategy 2: PDF text coordinate scan
+        if (state.docType === 'pdf' && state.pdfTextItems && state.pdfTextItems.length > 0) {
+          const candidates = [];
+          state.pdfTextItems.forEach((item) => {
+            const parties = extractPartyMatches(item.text);
+            const isNote = SIG_NOTE_REGEX.test(item.text);
+            if (parties.length === 0 && !isNote) return;
+            const totalYPct = ((item.pageIndex + item.yPagePct / 100) / item.pageCount) * 100;
+            const label = parties[0] ? parties[0].label : (item.xPct < 45 ? 'Bên A' : 'Bên B');
+            const wPct = 38;
+            const xPct = Math.max(4, Math.min(100 - wPct - 4, item.xPct - 6));
+            const yPct = Math.max(0, Math.min(100 - defaultHPct, totalYPct + 2.2));
+            candidates.push({ label, xPct, yPct, wPct, hPct: defaultHPct });
+          });
+          detected = deduplicateDetectedZones(candidates, docH).slice(0, 4);
+        }
+
+        // Strategy 3: Smart bottom fallback (for scanned images or docs without explicit keywords)
+        let usedFallback = false;
+        if (detected.length === 0) {
+          if (isAuto && state.docType === 'image') {
+            // Don't force fallback silently on random images during auto-upload
+            return;
+          }
+          usedFallback = true;
+          const yBottom = Math.max(5, Math.min(100 - defaultHPct - 2, 100 - defaultHPct - 4));
+          detected = [
+            { label: 'Đại diện Bên A', xPct: 6, yPct: yBottom, wPct: 40, hPct: defaultHPct },
+            { label: 'Đại diện Bên B', xPct: 54, yPct: yBottom, wPct: 40, hPct: defaultHPct }
+          ];
+        }
+
+        // Create zones
+        state.zones = detected.map((d) => ({
+          id: generateId('Z'),
+          label: d.label,
+          xPct: d.xPct,
+          yPct: d.yPct,
+          wPct: d.wPct,
+          hPct: d.hPct,
+          signed: false,
+          signatureDataUrl: null,
+          signedAt: null
+        }));
+        state.selectedZoneId = null;
+        state.drawMode = false;
+        suggestNextRoleName();
+        renderAll();
+
+        // Smoothly scroll to the first detected signature box
+        requestAnimationFrame(() => {
+          const firstBox = el.zonesOverlay.querySelector('.sig-zone');
+          if (firstBox) {
+            firstBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }
+        });
+
+        const names = state.zones.map((z) => z.label).join(', ');
+        showToast(
+          usedFallback
+            ? `✨ Đã gợi ý 2 vùng ký ở cuối trang (${names}) — kéo thanh xanh để căn chỉnh`
+            : `✨ Đã tự nhận diện ${state.zones.length} vùng ký: ${names}`
+        );
+      }
+
+      function maybeAutoDetectAfterLoad() {
+        if (!el.chkAutoDetect || !el.chkAutoDetect.checked) return;
+        // Wait for layout/images to settle so getBoundingClientRect is accurate
+        requestAnimationFrame(() => {
+          setTimeout(() => autoDetectSignatureZones({ isAuto: true }), 140);
+        });
+      }
+
+      // ============================================================
+      // Signature Pad Modal (Smooth Pointer Drawing)
+      // ============================================================
+      let padCtx = null;
+      let isDrawingSig = false;
+      let hasInk = false;
+      let inkColor = '#0f2b7a';
+      let lastPt = null;
+      let clockTimer = null;
+
+      function setupSigPadCanvas() {
+        const canvas = el.sigPadCanvas;
+        const rect = canvas.parentElement.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(rect.width * dpr);
+        canvas.height = Math.floor(rect.height * dpr);
+        padCtx = canvas.getContext('2d');
+        padCtx.scale(dpr, dpr);
+        padCtx.lineCap = 'round';
+        padCtx.lineJoin = 'round';
+        padCtx.lineWidth = 2.8;
+        padCtx.strokeStyle = inkColor;
+        hasInk = false;
+        el.sigPadHint.classList.remove('hidden');
+      }
+
+      function openSignatureModal(zoneId) {
+        const zone = state.zones.find((z) => z.id === zoneId);
+        if (!zone || zone.signed) return;
+        state.activeSignZoneId = zoneId;
+        el.sigModalTitle.textContent = `Ký tên xác nhận — ${zone.label}`;
+        el.sigModal.classList.add('open');
+
+        requestAnimationFrame(() => {
+          setupSigPadCanvas();
+        });
+
+        el.liveClock.textContent = formatTimestamp();
+        clearInterval(clockTimer);
+        clockTimer = setInterval(() => {
+          el.liveClock.textContent = formatTimestamp();
+        }, 500);
+      }
+
+      function closeSignatureModal() {
+        el.sigModal.classList.remove('open');
+        state.activeSignZoneId = null;
+        clearInterval(clockTimer);
+      }
+
+      function getPadPoint(e) {
+        const rect = el.sigPadCanvas.getBoundingClientRect();
+        return {
+          x: e.clientX - rect.left,
+          y: e.clientY - rect.top
+        };
+      }
+
+      el.sigPadCanvas.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        isDrawingSig = true;
+        hasInk = true;
+        el.sigPadHint.classList.add('hidden');
+        el.sigPadCanvas.setPointerCapture(e.pointerId);
+        lastPt = getPadPoint(e);
+        padCtx.strokeStyle = inkColor;
+        padCtx.beginPath();
+        padCtx.moveTo(lastPt.x, lastPt.y);
+        padCtx.lineTo(lastPt.x + 0.1, lastPt.y + 0.1);
+        padCtx.stroke();
+      });
+
+      el.sigPadCanvas.addEventListener('pointermove', (e) => {
+        if (!isDrawingSig) return;
+        e.preventDefault();
+        const pt = getPadPoint(e);
+        const midX = (lastPt.x + pt.x) / 2;
+        const midY = (lastPt.y + pt.y) / 2;
+        padCtx.strokeStyle = inkColor;
+        padCtx.beginPath();
+        padCtx.moveTo(lastPt.x, lastPt.y);
+        padCtx.quadraticCurveTo(lastPt.x, lastPt.y, midX, midY);
+        padCtx.stroke();
+        lastPt = pt;
+      });
+
+      function stopSigDrawing() {
+        isDrawingSig = false;
+        lastPt = null;
+      }
+
+      el.sigPadCanvas.addEventListener('pointerup', stopSigDrawing);
+      el.sigPadCanvas.addEventListener('pointercancel', stopSigDrawing);
+
+      document.querySelectorAll('.ink-dot').forEach((dot) => {
+        dot.addEventListener('click', () => {
+          document.querySelectorAll('.ink-dot').forEach((d) => d.classList.remove('active'));
+          dot.classList.add('active');
+          inkColor = dot.dataset.color;
+        });
+      });
+
+      el.btnClearPad.addEventListener('click', () => {
+        setupSigPadCanvas();
+      });
+
+      el.btnConfirmSign.addEventListener('click', () => {
+        if (!hasInk) {
+          showToast('Vui lòng vẽ chữ ký trước khi xác nhận.');
+          return;
+        }
+        const zone = state.zones.find((z) => z.id === state.activeSignZoneId);
+        if (!zone || zone.signed) {
+          closeSignatureModal();
+          return;
+        }
+
+        const nowStr = formatTimestamp(new Date());
+        zone.signed = true;
+        zone.signedAt = nowStr;
+        zone.signatureDataUrl = el.sigPadCanvas.toDataURL('image/png');
+
+        // Check if all zones are signed -> permanently lock contract
+        const allSigned = state.zones.every((z) => z.signed);
+        if (allSigned) {
+          state.mode = 'locked';
+          state.completedAt = nowStr;
+        }
+
+        saveContractToStorage();
+        closeSignatureModal();
+        renderAll();
+
+        if (allSigned) {
+          showToast('🔒 Toàn bộ chữ ký đã hoàn tất! Hợp đồng đã được khóa vĩnh viễn.');
+        } else {
+          showToast(`✅ Đã xác nhận & khóa chữ ký "${zone.label}" lúc ${nowStr}`);
+        }
+      });
+
+      el.btnCloseModal.addEventListener('click', closeSignatureModal);
+      el.btnCancelSign.addEventListener('click', closeSignatureModal);
+      el.sigModal.addEventListener('click', (e) => {
+        if (e.target === el.sigModal) closeSignatureModal();
+      });
+
+      // ============================================================
+      // Toolbar & Navigation Events
+      // ============================================================
+      el.btnPickDoc.addEventListener('click', () => {
+        el.docFileInput.value = '';
+        el.docFileInput.click();
+      });
+
+      el.btnPickImg.addEventListener('click', () => {
+        el.imgFileInput.value = '';
+        el.imgFileInput.click();
+      });
+
+      el.docFileInput.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) {
+          handleFileSelected(e.target.files[0]);
+        }
+      });
+
+      el.imgFileInput.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) {
+          handleFileSelected(e.target.files[0]);
+        }
+      });
+
+      el.btnLoadSample.addEventListener('click', loadSampleContract);
+
+      el.btnRetryCdn.addEventListener('click', () => {
+        if (state.lastFileForRetry) {
+          handleFileSelected(state.lastFileForRetry);
+        }
+      });
+
+      el.btnToggleDraw.addEventListener('click', () => {
+        state.drawMode = !state.drawMode;
+        if (state.drawMode) state.selectedZoneId = null;
+        renderAll();
+        showToast(
+          state.drawMode
+            ? 'Đã khóa cuộn — Kéo để vẽ 1 vùng ký (tự mở lại cuộn sau khi thả tay)'
+            : 'Đã quay lại chế độ cuộn xem tài liệu'
+        );
+      });
+
+      el.btnExitDrawMode.addEventListener('click', () => {
+        state.drawMode = false;
+        renderAll();
+        showToast('Đã mở lại cuộn xem tài liệu');
+      });
+
+      el.btnAutoDetect.addEventListener('click', () => {
+        autoDetectSignatureZones({ isAuto: false });
+      });
+
+      el.btnAddQuickZone.addEventListener('click', addQuickZone);
+
+      el.btnCreateLink.addEventListener('click', () => {
+        if (state.zones.length === 0) {
+          showToast('Vui lòng vẽ ít nhất 1 vùng ký tên trước.');
+          return;
+        }
+        state.mode = 'sign';
+        state.drawMode = false;
+        state.selectedZoneId = null;
+        saveContractToStorage();
+        const url = getShareUrl();
+        try {
+          history.replaceState(null, '', '#sign=' + state.contractId);
+        } catch (_) {}
+        renderAll();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        showToast('Đã tạo link ký & khóa vùng ngoài văn bản!');
+      });
+
+      el.btnCopyLink.addEventListener('click', async () => {
+        const link = el.shareLinkInput.value;
+        try {
+          await navigator.clipboard.writeText(link);
+          showToast('Đã sao chép đường link ký hợp đồng!');
+        } catch (_) {
+          el.shareLinkInput.select();
+          document.execCommand('copy');
+          showToast('Đã sao chép đường link!');
+        }
+      });
+
+      // ============================================================
+      // Built-in Zero-CDN Signed PDF Generator (PDF 1.4 with JPEG pages)
+      // ============================================================
+      function loadImageEl(src) {
+        return new Promise((resolve, reject) => {
+          const img = new Image();
+          img.onload = () => resolve(img);
+          img.onerror = () => reject(new Error('Không thể tải ảnh để xuất PDF.'));
+          img.src = src;
+        });
+      }
+
+      function dataUrlToUint8Array(dataUrl) {
+        const base64 = dataUrl.split(',')[1];
+        const bin = atob(base64);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        return bytes;
+      }
+
+      // Build a spec-compliant multi-page A4 PDF 1.4 from JPEG canvases (zero external libraries)
+      function buildPdfFromJpegs(pages) {
+        // pages: [{ jpegBytes: Uint8Array, widthPx, heightPx }]
+        const enc = new TextEncoder();
+        const chunks = [];
+        let offset = 0;
+        const offsets = [0]; // obj 0 unused
+
+        function pushStr(str) {
+          const b = enc.encode(str);
+          chunks.push(b);
+          offset += b.length;
+        }
+        function pushBytes(u8) {
+          chunks.push(u8);
+          offset += u8.length;
+        }
+
+        pushStr('%PDF-1.4\n%\xFF\xFF\xFF\xFF\n');
+
+        const pageCount = pages.length;
+        // Object layout:
+        // 1: Catalog, 2: Pages
+        // For each page i (0..N-1):
+        //   pageObjId    = 3 + i*3
+        //   imgObjId     = 4 + i*3
+        //   contentObjId = 5 + i*3
+        const kidsRefs = [];
+        for (let i = 0; i < pageCount; i++) kidsRefs.push(`${3 + i * 3} 0 R`);
+
+        // Obj 1: Catalog
+        offsets[1] = offset;
+        pushStr('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+
+        // Obj 2: Pages
+        offsets[2] = offset;
+        pushStr(`2 0 obj\n<< /Type /Pages /Kids [${kidsRefs.join(' ')}] /Count ${pageCount} >>\nendobj\n`);
+
+        const A4_W = 595.28;
+        const A4_H = 841.89;
+
+        for (let i = 0; i < pageCount; i++) {
+          const p = pages[i];
+          const pageObjId = 3 + i * 3;
+          const imgObjId = 4 + i * 3;
+          const contentObjId = 5 + i * 3;
+
+          // Fit image cleanly onto A4 preserving aspect ratio
+          const ratio = p.widthPx / Math.max(p.heightPx, 1);
+          let drawW = A4_W;
+          let drawH = drawW / ratio;
+          if (drawH > A4_H) {
+            drawH = A4_H;
+            drawW = drawH * ratio;
+          }
+          const dx = ((A4_W - drawW) / 2).toFixed(2);
+          const dy = (A4_H - drawH).toFixed(2);
+
+          // Page object
+          offsets[pageObjId] = offset;
+          pushStr(
+            `${pageObjId} 0 obj\n` +
+            `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${A4_W} ${A4_H}] ` +
+            `/Resources << /XObject << /Im0 ${imgObjId} 0 R >> >> /Contents ${contentObjId} 0 R >>\nendobj\n`
+          );
+
+          // Image XObject
+          offsets[imgObjId] = offset;
+          pushStr(
+            `${imgObjId} 0 obj\n` +
+            `<< /Type /XObject /Subtype /Image /Width ${p.widthPx} /Height ${p.heightPx} ` +
+            `/ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${p.jpegBytes.length} >>\nstream\n`
+          );
+          pushBytes(p.jpegBytes);
+          pushStr('\nendstream\nendobj\n');
+
+          // Content stream
+          const contentStr = `q ${drawW.toFixed(2)} 0 0 ${drawH.toFixed(2)} ${dx} ${dy} cm /Im0 Do Q\n`;
+          const contentBytes = enc.encode(contentStr);
+          offsets[contentObjId] = offset;
+          pushStr(`${contentObjId} 0 obj\n<< /Length ${contentBytes.length} >>\nstream\n`);
+          pushBytes(contentBytes);
+          pushStr('endstream\nendobj\n');
+        }
+
+        const totalObjs = 2 + pageCount * 3;
+        const xrefOffset = offset;
+        pushStr(`xref\n0 ${totalObjs + 1}\n0000000000 65535 f \n`);
+        for (let id = 1; id <= totalObjs; id++) {
+          pushStr(String(offsets[id]).padStart(10, '0') + ' 00000 n \n');
+        }
+        pushStr(`trailer\n<< /Size ${totalObjs + 1} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`);
+
+        return new Blob(chunks, { type: 'application/pdf' });
+      }
+
+      async function drawSignedStampOnCtx(ctx, zone, x, y, w, h) {
+        ctx.save();
+        ctx.fillStyle = 'rgba(255,255,255,0.95)';
+        ctx.strokeStyle = '#10b981';
+        ctx.lineWidth = Math.max(1.5, w * 0.006);
+        ctx.fillRect(x, y, w, h);
+        ctx.strokeRect(x, y, w, h);
+
+        // Draw signature image on left ~54%
+        const pad = Math.max(4, h * 0.08);
+        const imgBoxW = w * 0.52 - pad * 1.5;
+        const imgBoxH = h - pad * 2;
+        if (zone.signatureDataUrl) {
+          try {
+            const sigImg = await loadImageEl(zone.signatureDataUrl);
+            const scale = Math.min(imgBoxW / sigImg.width, imgBoxH / sigImg.height);
+            const sw = sigImg.width * scale;
+            const sh = sigImg.height * scale;
+            ctx.drawImage(sigImg, x + pad + (imgBoxW - sw) / 2, y + pad + (imgBoxH - sh) / 2, sw, sh);
+          } catch (_) {}
+        }
+
+        // Divider + Verified Timestamp metadata on right ~46%
+        const metaX = x + w * 0.54;
+        ctx.beginPath();
+        ctx.strokeStyle = '#a7f3d0';
+        ctx.lineWidth = 1;
+        ctx.moveTo(metaX - pad * 0.5, y + pad);
+        ctx.lineTo(metaX - pad * 0.5, y + h - pad);
+        ctx.stroke();
+
+        const fsBase = Math.max(9, Math.min(14, h * 0.17));
+        ctx.fillStyle = '#047857';
+        ctx.font = `700 ${fsBase}px sans-serif`;
+        ctx.fillText('DA KY & KHOA', metaX, y + h * 0.34);
+
+        ctx.fillStyle = '#0f172a';
+        ctx.font = `700 ${fsBase}px sans-serif`;
+        ctx.fillText(zone.label || '', metaX, y + h * 0.58, w * 0.44);
+
+        ctx.fillStyle = '#475569';
+        ctx.font = `600 ${Math.max(8, fsBase * 0.88)}px monospace`;
+        ctx.fillText(zone.signedAt || '', metaX, y + h * 0.80, w * 0.44);
+        ctx.restore();
+      }
+
+      async function renderSignedHtmlToA4Pages() {
+        const A4_PX_W = 1190;
+        const A4_PX_H = 1684;
+        const MARGIN = 72;
+        const CONTENT_W = A4_PX_W - MARGIN * 2;
+        const pages = [];
+
+        function createPage() {
+          const c = document.createElement('canvas');
+          c.width = A4_PX_W;
+          c.height = A4_PX_H;
+          const ctx = c.getContext('2d');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, A4_PX_W, A4_PX_H);
+          pages.push(c);
+          return { canvas: c, ctx, y: MARGIN };
+        }
+
+        let cur = createPage();
+
+        function ensureSpace(neededH) {
+          if (cur.y + neededH > A4_PX_H - MARGIN) {
+            cur = createPage();
+          }
+        }
+
+        function drawWrappedText(text, { font, color = '#111827', align = 'left', lineHeight = 30, spaceAfter = 10 }) {
+          const ctx = cur.ctx;
+          ctx.font = font;
+          ctx.fillStyle = color;
+          const words = (text || '').split(/\s+/).filter(Boolean);
+          if (words.length === 0) {
+            cur.y += lineHeight * 0.6;
+            return;
+          }
+          const lines = [];
+          let line = '';
+          for (const w of words) {
+            const test = line ? line + ' ' + w : w;
+            if (ctx.measureText(test).width > CONTENT_W && line) {
+              lines.push(line);
+              line = w;
+            } else {
+              line = test;
+            }
+          }
+          if (line) lines.push(line);
+
+          for (const ln of lines) {
+            ensureSpace(lineHeight);
+            cur.ctx.font = font;
+            cur.ctx.fillStyle = color;
+            let x = MARGIN;
+            if (align === 'center') {
+              x = MARGIN + (CONTENT_W - cur.ctx.measureText(ln).width) / 2;
+            } else if (align === 'right') {
+              x = MARGIN + CONTENT_W - cur.ctx.measureText(ln).width;
+            }
+            cur.ctx.fillText(ln, x, cur.y + lineHeight * 0.78);
+            cur.y += lineHeight;
+          }
+          cur.y += spaceAfter;
+        }
+
+        // Walk top-level blocks in docContent
+        const blocks = el.docContent.querySelectorAll('h1, h2, h3, p, tr, .quoc-hieu, .contract-no, .clause-title');
+        blocks.forEach((node) => {
+          if (node.closest('tr') && node.tagName !== 'TR') return;
+          const txt = (node.innerText || node.textContent || '').replace(/\s+/g, ' ').trim();
+          if (!txt) return;
+          const tag = node.tagName;
+          const styleAlign = (node.style && node.style.textAlign) || '';
+          const computedAlign = styleAlign || (node.classList.contains('quoc-hieu') || node.classList.contains('contract-no') || tag === 'H2' ? 'center' : 'left');
+
+          if (tag === 'H1' || tag === 'H2') {
+            drawWrappedText(txt, { font: '700 28px sans-serif', align: computedAlign || 'center', lineHeight: 38, spaceAfter: 14 });
+          } else if (tag === 'H3' || node.classList.contains('clause-title')) {
+            drawWrappedText(txt, { font: '700 22px sans-serif', align: computedAlign, lineHeight: 32, spaceAfter: 8 });
+          } else if (tag === 'TR') {
+            const cells = Array.from(node.querySelectorAll('th, td')).map((c) => (c.innerText || '').replace(/\s+/g, ' ').trim());
+            const rowTxt = cells.join('   |   ');
+            drawWrappedText(rowTxt, { font: '500 20px sans-serif', align: 'left', lineHeight: 28, spaceAfter: 6 });
+          } else {
+            const isBold = Boolean(node.querySelector('strong, b')) && txt.length < 70;
+            drawWrappedText(txt, { font: `${isBold ? '700' : '400'} 21px sans-serif`, align: computedAlign, lineHeight: 30, spaceAfter: 10 });
+          }
+        });
+
+        // Append Official Electronic Signature & Timestamp Verification Block
+        const sigs = state.zones.filter((z) => z.signed);
+        if (sigs.length > 0) {
+          const rowsNeeded = Math.ceil(sigs.length / 2);
+          ensureSpace(120 + rowsNeeded * 165);
+
+          cur.y += 18;
+          cur.ctx.strokeStyle = '#cbd5e1';
+          cur.ctx.lineWidth = 2;
+          cur.ctx.beginPath();
+          cur.ctx.moveTo(MARGIN, cur.y);
+          cur.ctx.lineTo(A4_PX_W - MARGIN, cur.y);
+          cur.ctx.stroke();
+          cur.y += 26;
+
+          drawWrappedText(`XÁC NHẬN CHỮ KÝ ĐIỆN TỬ — MÃ HỢP ĐỒNG: ${state.contractId}`, {
+            font: '700 22px sans-serif',
+            color: '#047857',
+            align: 'center',
+            lineHeight: 30,
+            spaceAfter: 4
+          });
+          drawWrappedText(`Trạng thái: HỢP ĐỒNG ĐÃ HOÀN TẤT & KHÓA VĨNH VIỄN (${state.completedAt || formatTimestamp()})`, {
+            font: '600 18px sans-serif',
+            color: '#475569',
+            align: 'center',
+            lineHeight: 26,
+            spaceAfter: 20
+          });
+
+          const boxW = (CONTENT_W - 28) / 2;
+          const boxH = 138;
+          for (let i = 0; i < sigs.length; i++) {
+            const col = i % 2;
+            if (col === 0 && i > 0) cur.y += boxH + 22;
+            if (col === 0) ensureSpace(boxH + 30);
+            const bx = MARGIN + col * (boxW + 28);
+            await drawSignedStampOnCtx(cur.ctx, sigs[i], bx, cur.y, boxW, boxH);
+          }
+          cur.y += boxH + 24;
+        }
+
+        return pages.map((c) => ({
+          jpegBytes: dataUrlToUint8Array(c.toDataURL('image/jpeg', 0.9)),
+          widthPx: c.width,
+          heightPx: c.height
+        }));
+      }
+
+      async function downloadSignedPdf() {
+        const btns = [el.btnDownloadPdf, el.btnDownloadPdfBottom].filter(Boolean);
+        btns.forEach((b) => { b.disabled = true; b.textContent = '⏳ Đang tạo file PDF...'; });
+        showToast('Đang xuất file PDF đã ký kèm dấu thời gian...');
+
+        try {
+          let jpegPages = [];
+
+          if (state.docImages && state.docImages.length > 0) {
+            // Render each Image / PDF page + composite its signed zones directly onto canvas
+            const pageCount = state.docImages.length;
+            for (let i = 0; i < pageCount; i++) {
+              const img = await loadImageEl(state.docImages[i]);
+              const c = document.createElement('canvas');
+              c.width = img.naturalWidth || img.width;
+              c.height = img.naturalHeight || img.height;
+              const ctx = c.getContext('2d');
+              ctx.fillStyle = '#ffffff';
+              ctx.fillRect(0, 0, c.width, c.height);
+              ctx.drawImage(img, 0, 0, c.width, c.height);
+
+              // Composite signed zones falling on page i
+              const pageStartPct = (i / pageCount) * 100;
+              const pageEndPct = ((i + 1) / pageCount) * 100;
+              for (const z of state.zones) {
+                if (!z.signed) continue;
+                const zMidY = z.yPct + z.hPct / 2;
+                if (zMidY >= pageStartPct && zMidY <= pageEndPct) {
+                  const localYPct = ((z.yPct - pageStartPct) / (pageEndPct - pageStartPct)) * 100;
+                  const localHPct = (z.hPct / (pageEndPct - pageStartPct)) * 100;
+                  const zx = (z.xPct / 100) * c.width;
+                  const zy = (localYPct / 100) * c.height;
+                  const zw = (z.wPct / 100) * c.width;
+                  const zh = (localHPct / 100) * c.height;
+                  await drawSignedStampOnCtx(ctx, z, zx, zy, zw, zh);
+                }
+              }
+
+              jpegPages.push({
+                jpegBytes: dataUrlToUint8Array(c.toDataURL('image/jpeg', 0.92)),
+                widthPx: c.width,
+                heightPx: c.height
+              });
+            }
+          } else {
+            // Word / Sample / Excel HTML -> A4 Canvas PDF pages (zero-CDN!)
+            jpegPages = await renderSignedHtmlToA4Pages();
+          }
+
+          const pdfBlob = buildPdfFromJpegs(jpegPages);
+          const cleanBase = (state.fileName || 'HopDong')
+            .replace(/\.[^/.]+$/, '')
+            .replace(/[^a-zA-Z0-9\u00C0-\u1EF9 _-]+/g, '')
+            .trim()
+            .replace(/\s+/g, '_') || 'HopDong';
+          const outName = `SignVN_${cleanBase}_${state.contractId || 'DaKy'}.pdf`;
+
+          const url = URL.createObjectURL(pdfBlob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = outName;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 10000);
+
+          showToast(`✅ Đã tải xuống ${outName}`);
+        } catch (err) {
+          console.error(err);
+          showToast('Lỗi khi xuất PDF: ' + (err.message || 'Vui lòng dùng nút In tài liệu.'));
+        } finally {
+          btns.forEach((b) => { b.disabled = false; b.textContent = '⬇️ Tải file PDF đã ký'; });
+        }
+      }
+
+      el.btnDownloadPdf.addEventListener('click', downloadSignedPdf);
+      el.btnDownloadPdfBottom.addEventListener('click', downloadSignedPdf);
+      el.btnPrintDoc.addEventListener('click', () => window.print());
+      el.btnPrintDocBottom.addEventListener('click', () => window.print());
+
+      el.btnNewContract.addEventListener('click', () => {
+        if (state.docType && !confirm('Tạo hợp đồng mới? (Hợp đồng cũ đã tạo link vẫn được lưu trong trình duyệt)')) {
+          return;
+        }
+        state.contractId = null;
+        state.mode = 'admin';
+        state.docType = null;
+        state.fileName = '';
+        state.docHtml = '';
+        state.docImages = [];
+        state.excelSheets = null;
+        state.zones = [];
+        state.drawMode = false;
+        state.completedAt = null;
+        clearStatus();
+        try {
+          history.replaceState(null, '', window.location.pathname + window.location.search);
+        } catch (_) {}
+        renderAll();
+      });
+
+      // ============================================================
+      // Init: Restore contract if opened via #sign=ID
+      // ============================================================
+      function initFromHash() {
+        const hash = window.location.hash || '';
+        const match = hash.match(/#sign=([A-Z0-9-]+)/i);
+        if (match && match[1]) {
+          const loaded = loadContractFromStorage(match[1]);
+          if (!loaded) {
+            setStatus(
+              'error',
+              `Không tìm thấy hợp đồng mã ${match[1]} trên trình duyệt này.`,
+              'Bản web tĩnh lưu hợp đồng trong bộ nhớ trình duyệt hiện tại. Để mở link từ điện thoại khác, hãy kết nối Firebase/Supabase.'
+            );
+          }
+        }
+      }
+
+      window.addEventListener('hashchange', initFromHash);
+      initFromHash();
+    })();
+  </script>
+</body>
+</html>
