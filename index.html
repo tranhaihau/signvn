@@ -8,6 +8,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
   <style>
     :root {
       --bg-page: #f1f5f9;
@@ -1397,7 +1399,7 @@
         <div class="brand-text">
           <h1 style="display:flex; align-items:center; gap:7px;">
             SignVN
-            <span id="appVersionBadge" style="display:inline-block; font-family:var(--font-mono); font-size:11px; font-weight:700; padding:2px 7px; border-radius:999px; background:var(--brand-soft); color:var(--brand); border:1px solid var(--brand-border); letter-spacing:0;">v1.4</span>
+            <span id="appVersionBadge" style="display:inline-block; font-family:var(--font-mono); font-size:11px; font-weight:700; padding:2px 7px; border-radius:999px; background:var(--brand-soft); color:var(--brand); border:1px solid var(--brand-border); letter-spacing:0;">v1.5</span>
           </h1>
           <span>Ký hợp đồng điện tử trực tuyến</span>
         </div>
@@ -1593,7 +1595,7 @@
     </section>
 
     <p class="static-note">
-      SignVN bản web tĩnh — Mọi tài liệu được xử lý hoàn toàn trên trình duyệt của bạn. Trạng thái hợp đồng và link ký được lưu trên trình duyệt hiện tại để kiểm thử (có thể kết nối Firebase/Supabase để đồng bộ giữa nhiều thiết bị khác nhau).
+      SignVN v1.5 — Đồng bộ link ký trực tuyến giữa nhiều điện thoại &amp; máy tính qua Firebase Firestore. Hợp đồng tự động khóa vĩnh viễn sau khi đủ chữ ký và tự động xóa khỏi máy chủ sau 24 giờ (1 ngày) để bảo mật.
     </p>
   </main>
 
@@ -2349,43 +2351,320 @@
       }
 
       // ============================================================
-      // Persistence (localStorage + URL hash)
+      // Cloud Persistence: Firebase Firestore (24h Auto-Delete + Live Sync)
       // ============================================================
-      function saveContractToStorage() {
-        if (!state.contractId) return;
-        const payload = {
-          contractId: state.contractId,
-          mode: state.mode,
-          docType: state.docType,
-          fileName: state.fileName,
-          docHtml: state.docHtml,
-          docImages: state.docImages,
-          excelSheets: state.excelSheets,
-          activeSheet: state.activeSheet,
-          zones: state.zones,
-          completedAt: state.completedAt
-        };
-        try {
-          localStorage.setItem(STORAGE_PREFIX + state.contractId, JSON.stringify(payload));
-        } catch (err) {
-          // Quota exceeded for very large PDFs/images: keep in memory & warn politely
-          showToast('Tài liệu dung lượng lớn — đang giữ phiên ký trong bộ nhớ hiện tại.');
+      const FIREBASE_CONFIG = {
+        apiKey: "AIzaSyD0-3-f6h0-CvQvrgH9oSqqrw_J3WYZtXc",
+        authDomain: "signvn.firebaseapp.com",
+        projectId: "signvn",
+        storageBucket: "signvn.firebasestorage.app",
+        messagingSenderId: "937240881373",
+        appId: "1:937240881373:web:f39239056989289d081334"
+      };
+      const CONTRACT_TTL_MS = 24 * 60 * 60 * 1000; // Tự động xóa sau 24 giờ (1 ngày)
+      const FIRESTORE_SAFE_BYTES = 860 * 1024; // An toàn dưới giới hạn 1MB của Firestore
+
+      let firestoreDb = null;
+      let activeUnsubscribe = null;
+
+      try {
+        if (window.firebase && window.firebase.firestore) {
+          if (!window.firebase.apps.length) {
+            window.firebase.initializeApp(FIREBASE_CONFIG);
+          }
+          firestoreDb = window.firebase.firestore();
+        }
+      } catch (fbErr) {
+        console.warn('Firebase init warning:', fbErr);
+      }
+
+      function stopRealtimeSync() {
+        if (typeof activeUnsubscribe === 'function') {
+          try { activeUnsubscribe(); } catch (_) {}
+          activeUnsubscribe = null;
         }
       }
 
-      function loadContractFromStorage(contractId) {
+      // Silently clean up expired contracts (> 24h) on app start to keep free Spark storage clean
+      async function cleanupExpiredContracts() {
+        if (!firestoreDb) return;
+        try {
+          const now = Date.now();
+          const snap = await firestoreDb
+            .collection('contracts')
+            .where('expiresAt', '<', now)
+            .limit(15)
+            .get();
+          if (snap.empty) return;
+          const batch = firestoreDb.batch();
+          snap.forEach((doc) => batch.delete(doc.ref));
+          await batch.commit();
+        } catch (_) {
+          // Ignore background cleanup errors
+        }
+      }
+
+      function recompressDataUrl(dataUrl, maxWidth, quality) {
+        return new Promise((resolve) => {
+          const img = new Image();
+          img.onload = () => {
+            const scale = Math.min(1, maxWidth / Math.max(img.width, 1));
+            const c = document.createElement('canvas');
+            c.width = Math.max(1, Math.round(img.width * scale));
+            c.height = Math.max(1, Math.round(img.height * scale));
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, c.width, c.height);
+            ctx.drawImage(img, 0, 0, c.width, c.height);
+            resolve(c.toDataURL('image/jpeg', quality));
+          };
+          img.onerror = () => resolve(dataUrl);
+          img.src = dataUrl;
+        });
+      }
+
+      async function buildCloudPayload() {
+        const now = Date.now();
+        const createdAt = state.createdAt || now;
+        const expiresAt = state.expiresAt || (createdAt + CONTRACT_TTL_MS);
+        state.createdAt = createdAt;
+        state.expiresAt = expiresAt;
+
+        let images = Array.isArray(state.docImages) ? state.docImages.slice() : [];
+        const makeObj = (imgs) => ({
+          contractId: state.contractId,
+          mode: state.mode,
+          docType: state.docType,
+          fileName: state.fileName || '',
+          docHtml: state.docHtml || '',
+          docImages: imgs,
+          excelSheets: state.excelSheets || null,
+          activeSheet: state.activeSheet || '',
+          zones: state.zones || [],
+          completedAt: state.completedAt || null,
+          createdAt,
+          expiresAt
+        });
+
+        let payload = makeObj(images);
+        let size = new Blob([JSON.stringify(payload)]).size;
+
+        // Auto-compress images/PDF pages if payload exceeds Firestore's 1MB document limit
+        if (size > FIRESTORE_SAFE_BYTES && images.length > 0) {
+          const steps = [
+            { w: 1100, q: 0.72 },
+            { w: 860, q: 0.62 },
+            { w: 680, q: 0.52 },
+            { w: 540, q: 0.45 }
+          ];
+          for (const st of steps) {
+            images = await Promise.all(images.map((src) => recompressDataUrl(src, st.w, st.q)));
+            payload = makeObj(images);
+            size = new Blob([JSON.stringify(payload)]).size;
+            if (size <= FIRESTORE_SAFE_BYTES) break;
+          }
+        }
+
+        if (size > 980 * 1024) {
+          throw new Error(
+            'File tài liệu quá lớn (> 1MB sau khi nén) để lưu trực tuyến miễn phí. Vui lòng chọn file Word/PDF ít trang hơn hoặc nén ảnh nhẹ hơn.'
+          );
+        }
+        return payload;
+      }
+
+      function saveContractToLocal(payload) {
+        try {
+          localStorage.setItem(STORAGE_PREFIX + payload.contractId, JSON.stringify(payload));
+        } catch (_) {}
+      }
+
+      async function saveContractToCloud() {
+        if (!state.contractId) return false;
+        const payload = await buildCloudPayload();
+        saveContractToLocal(payload);
+        if (!firestoreDb) return false;
+        await firestoreDb.collection('contracts').doc(state.contractId).set(payload);
+        subscribeContract(state.contractId);
+        return true;
+      }
+
+      function subscribeContract(contractId) {
+        stopRealtimeSync();
+        if (!firestoreDb || !contractId) return;
+        activeUnsubscribe = firestoreDb
+          .collection('contracts')
+          .doc(contractId)
+          .onSnapshot(
+            (doc) => {
+              if (!doc.exists) return;
+              const data = doc.data();
+              if (data.expiresAt && Date.now() > data.expiresAt) {
+                // Expired > 24h -> auto-delete immediately
+                doc.ref.delete().catch(() => {});
+                stopRealtimeSync();
+                try { localStorage.removeItem(STORAGE_PREFIX + contractId); } catch (_) {}
+                state.docType = null;
+                state.mode = 'admin';
+                state.zones = [];
+                renderAll();
+                setStatus(
+                  'error',
+                  `Hợp đồng mã ${contractId} đã hết hạn sau 24 giờ và đã được tự động xóa.`,
+                  'Để bảo mật và tiết kiệm dung lượng, SignVN tự động xóa mọi hợp đồng sau 1 ngày.'
+                );
+                return;
+              }
+              Object.assign(state, {
+                contractId: data.contractId || contractId,
+                mode: data.mode || 'sign',
+                docType: data.docType,
+                fileName: data.fileName || '',
+                docHtml: data.docHtml || '',
+                docImages: data.docImages || [],
+                excelSheets: data.excelSheets || null,
+                activeSheet: data.activeSheet || '',
+                zones: data.zones || [],
+                completedAt: data.completedAt || null,
+                createdAt: data.createdAt || null,
+                expiresAt: data.expiresAt || null
+              });
+              state.drawMode = false;
+              state.selectedZoneId = null;
+              saveContractToLocal(data);
+              renderAll();
+            },
+            (err) => {
+              console.warn('Firestore snapshot error:', err);
+            }
+          );
+      }
+
+      // Atomic Firestore transaction for single-use signature lock
+      async function commitSignatureToCloud(zoneId, signatureDataUrl, nowStr) {
+        if (!firestoreDb || !state.contractId) {
+          // Local fallback
+          const zone = state.zones.find((z) => z.id === zoneId);
+          if (!zone || zone.signed) return { alreadySigned: true };
+          zone.signed = true;
+          zone.signedAt = nowStr;
+          zone.signatureDataUrl = signatureDataUrl;
+          const allSigned = state.zones.every((z) => z.signed);
+          if (allSigned) {
+            state.mode = 'locked';
+            state.completedAt = nowStr;
+          }
+          saveContractToLocal({ ...state });
+          return { allSigned, alreadySigned: false };
+        }
+
+        const docRef = firestoreDb.collection('contracts').doc(state.contractId);
+        return await firestoreDb.runTransaction(async (tx) => {
+          const snap = await tx.get(docRef);
+          if (!snap.exists) {
+            throw new Error('Hợp đồng không còn tồn tại hoặc đã bị xóa sau 24 giờ.');
+          }
+          const data = snap.data();
+          if (data.expiresAt && Date.now() > data.expiresAt) {
+            tx.delete(docRef);
+            throw new Error('Hợp đồng đã hết hạn 24 giờ và vừa được tự động xóa.');
+          }
+          if (data.mode === 'locked') {
+            return { allSigned: true, alreadySigned: true };
+          }
+          const zones = (data.zones || []).map((z) => ({ ...z }));
+          const target = zones.find((z) => z.id === zoneId);
+          if (!target) throw new Error('Không tìm thấy vùng ký này.');
+          if (target.signed) {
+            return { allSigned: zones.every((z) => z.signed), alreadySigned: true };
+          }
+          target.signed = true;
+          target.signedAt = nowStr;
+          target.signatureDataUrl = signatureDataUrl;
+
+          const allSigned = zones.every((z) => z.signed);
+          const updateFields = {
+            zones,
+            mode: allSigned ? 'locked' : 'sign',
+            completedAt: allSigned ? nowStr : (data.completedAt || null)
+          };
+          tx.update(docRef, updateFields);
+          return { allSigned, alreadySigned: false };
+        });
+      }
+
+      async function loadContractById(contractId) {
+        if (!contractId) return false;
+        setStatus('loading', `Đang tải hợp đồng mã ${contractId} từ đám mây...`, 'Vui lòng chờ trong giây lát...');
+
+        // 1. Try Cloud Firestore first
+        if (firestoreDb) {
+          try {
+            const docRef = firestoreDb.collection('contracts').doc(contractId);
+            const snap = await docRef.get();
+            if (snap.exists) {
+              const data = snap.data();
+              if (data.expiresAt && Date.now() > data.expiresAt) {
+                await docRef.delete().catch(() => {});
+                try { localStorage.removeItem(STORAGE_PREFIX + contractId); } catch (_) {}
+                setStatus(
+                  'error',
+                  `Hợp đồng mã ${contractId} đã hết hạn sau 24 giờ và đã được tự động xóa.`,
+                  'Để bảo mật, mọi hợp đồng trên SignVN tự động xóa sau 1 ngày.'
+                );
+                return false;
+              }
+              Object.assign(state, {
+                contractId: data.contractId || contractId,
+                mode: data.mode || 'sign',
+                docType: data.docType,
+                fileName: data.fileName || '',
+                docHtml: data.docHtml || '',
+                docImages: data.docImages || [],
+                excelSheets: data.excelSheets || null,
+                activeSheet: data.activeSheet || '',
+                zones: data.zones || [],
+                completedAt: data.completedAt || null,
+                createdAt: data.createdAt || null,
+                expiresAt: data.expiresAt || null
+              });
+              state.drawMode = false;
+              state.selectedZoneId = null;
+              clearStatus();
+              renderAll();
+              subscribeContract(contractId);
+              return true;
+            }
+          } catch (err) {
+            console.error('Firestore load error:', err);
+          }
+        }
+
+        // 2. Fallback to localStorage (same browser / offline)
         try {
           const raw = localStorage.getItem(STORAGE_PREFIX + contractId);
-          if (!raw) return false;
-          const data = JSON.parse(raw);
-          Object.assign(state, data);
-          state.drawMode = false;
-          state.selectedZoneId = null;
-          renderAll();
-          return true;
-        } catch (_) {
-          return false;
-        }
+          if (raw) {
+            const data = JSON.parse(raw);
+            if (data.expiresAt && Date.now() > data.expiresAt) {
+              localStorage.removeItem(STORAGE_PREFIX + contractId);
+              setStatus('error', `Hợp đồng mã ${contractId} đã hết hạn sau 24 giờ.`, 'Hợp đồng đã được tự động xóa.');
+              return false;
+            }
+            Object.assign(state, data);
+            state.drawMode = false;
+            state.selectedZoneId = null;
+            clearStatus();
+            renderAll();
+            return true;
+          }
+        } catch (_) {}
+
+        setStatus(
+          'error',
+          `Không tìm thấy hợp đồng mã ${contractId}.`,
+          'Link có thể không đúng hoặc hợp đồng đã tự động xóa sau 24 giờ.'
+        );
+        return false;
       }
 
       // ============================================================
@@ -2582,6 +2861,7 @@
       }
 
       function resetDocumentContent(docType, fileName) {
+        stopRealtimeSync();
         state.contractId = generateId('SVN');
         state.mode = 'admin';
         state.docType = docType;
@@ -2593,6 +2873,8 @@
         state.activeSheet = '';
         state.zones = [];
         state.completedAt = null;
+        state.createdAt = null;
+        state.expiresAt = null;
         state.selectedZoneId = null;
         if (window.location.hash) {
           history.replaceState(null, '', window.location.pathname + window.location.search);
@@ -2707,12 +2989,13 @@
         el.btnCreateLink.disabled = state.zones.length === 0;
 
         // Mode banner (Sign / Locked)
+        const expText = state.expiresAt ? ` • Tự động xóa sau 24h (${formatTimestamp(new Date(state.expiresAt))})` : '';
         if (state.mode === 'sign') {
           const remaining = state.zones.filter((z) => !z.signed).length;
           el.modeBanner.className = 'mode-banner visible signing';
           el.bannerTitle.innerHTML = `<span>✍️ Chế độ Người ký — Mã hợp đồng: ${escapeHtml(state.contractId)}</span>`;
           el.bannerDesc.textContent =
-            `Mọi vùng khác trên văn bản đã được khóa. Chạm vào ${remaining} ô ký đang nhấp nháy bên dưới để ký tên.`;
+            `Mọi vùng khác trên văn bản đã được khóa. Chạm vào ${remaining} ô ký đang nhấp nháy bên dưới để ký tên.${expText}`;
           el.linkBox.style.display = 'flex';
           el.shareLinkInput.value = getShareUrl();
           el.btnDownloadPdf.style.display = 'none';
@@ -2722,7 +3005,7 @@
           el.modeBanner.className = 'mode-banner visible locked';
           el.bannerTitle.innerHTML = `<span>🔒 HỢP ĐỒNG ĐÃ HOÀN TẤT &amp; KHÓA VĨNH VIỄN</span>`;
           el.bannerDesc.textContent =
-            `Mã ${state.contractId} — Đủ ${state.zones.length}/${state.zones.length} chữ ký hợp lệ lúc ${state.completedAt || ''}. Hợp đồng đã đóng băng và không thể chỉnh sửa.`;
+            `Mã ${state.contractId} — Đủ ${state.zones.length}/${state.zones.length} chữ ký hợp lệ lúc ${state.completedAt || ''}.${expText}`;
           el.linkBox.style.display = 'flex';
           el.shareLinkInput.value = getShareUrl();
           el.btnDownloadPdf.style.display = 'inline-flex';
@@ -3507,7 +3790,7 @@
         setupSigPadCanvas();
       });
 
-      el.btnConfirmSign.addEventListener('click', () => {
+      el.btnConfirmSign.addEventListener('click', async () => {
         if (!hasInk) {
           showToast('Vui lòng vẽ chữ ký trước khi xác nhận.');
           return;
@@ -3519,25 +3802,39 @@
         }
 
         const nowStr = formatTimestamp(new Date());
-        zone.signed = true;
-        zone.signedAt = nowStr;
-        zone.signatureDataUrl = el.sigPadCanvas.toDataURL('image/png');
+        const sigDataUrl = el.sigPadCanvas.toDataURL('image/png');
+        el.btnConfirmSign.disabled = true;
+        el.btnConfirmSign.textContent = '⏳ Đang lưu chữ ký...';
 
-        // Check if all zones are signed -> permanently lock contract
-        const allSigned = state.zones.every((z) => z.signed);
-        if (allSigned) {
-          state.mode = 'locked';
-          state.completedAt = nowStr;
-        }
+        try {
+          const result = await commitSignatureToCloud(zone.id, sigDataUrl, nowStr);
+          if (result.alreadySigned) {
+            closeSignatureModal();
+            showToast('Ô ký này đã được xác nhận và khóa trước đó.');
+            return;
+          }
+          // Update local UI immediately (onSnapshot will also keep all devices synced)
+          zone.signed = true;
+          zone.signedAt = nowStr;
+          zone.signatureDataUrl = sigDataUrl;
+          if (result.allSigned) {
+            state.mode = 'locked';
+            state.completedAt = nowStr;
+          }
+          closeSignatureModal();
+          renderAll();
 
-        saveContractToStorage();
-        closeSignatureModal();
-        renderAll();
-
-        if (allSigned) {
-          showToast('🔒 Toàn bộ chữ ký đã hoàn tất! Hợp đồng đã được khóa vĩnh viễn.');
-        } else {
-          showToast(`✅ Đã xác nhận & khóa chữ ký "${zone.label}" lúc ${nowStr}`);
+          if (result.allSigned) {
+            showToast('🔒 Toàn bộ chữ ký đã hoàn tất! Hợp đồng đã được khóa vĩnh viễn trên mọi thiết bị.');
+          } else {
+            showToast(`✅ Đã xác nhận & khóa chữ ký "${zone.label}" lúc ${nowStr}`);
+          }
+        } catch (err) {
+          console.error(err);
+          showToast('Lỗi lưu chữ ký: ' + (err.message || 'Vui lòng thử lại.'));
+        } finally {
+          el.btnConfirmSign.disabled = false;
+          el.btnConfirmSign.textContent = 'Xác nhận chữ ký';
         }
       });
 
@@ -3603,22 +3900,41 @@
 
       el.btnAddQuickZone.addEventListener('click', addQuickZone);
 
-      el.btnCreateLink.addEventListener('click', () => {
+      el.btnCreateLink.addEventListener('click', async () => {
         if (state.zones.length === 0) {
           showToast('Vui lòng vẽ ít nhất 1 vùng ký tên trước.');
           return;
         }
+        const prevText = el.btnCreateLink.textContent;
+        el.btnCreateLink.disabled = true;
+        el.btnCreateLink.textContent = '⏳ Đang tạo link trực tuyến...';
+
+        const prevMode = state.mode;
         state.mode = 'sign';
         state.drawMode = false;
         state.selectedZoneId = null;
-        saveContractToStorage();
-        const url = getShareUrl();
+
         try {
-          history.replaceState(null, '', '#sign=' + state.contractId);
-        } catch (_) {}
-        renderAll();
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-        showToast('Đã tạo link ký & khóa vùng ngoài văn bản!');
+          const savedCloud = await saveContractToCloud();
+          try {
+            history.replaceState(null, '', '#sign=' + state.contractId);
+          } catch (_) {}
+          renderAll();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+          showToast(
+            savedCloud
+              ? '✅ Đã tạo link ký online (tự động xóa sau 24h) — gửi cho điện thoại khác ký ngay!'
+              : 'Đã tạo link ký (chế độ cục bộ)!'
+          );
+        } catch (err) {
+          state.mode = prevMode;
+          console.error(err);
+          setStatus('error', 'Không thể lưu hợp đồng lên đám mây', err.message || 'Vui lòng kiểm tra mạng và thử lại.');
+          showToast('Lỗi tạo link online: ' + (err.message || 'Kiểm tra kết nối mạng.'));
+        } finally {
+          el.btnCreateLink.disabled = state.zones.length === 0;
+          el.btnCreateLink.textContent = prevText;
+        }
       });
 
       el.btnCopyLink.addEventListener('click', async () => {
@@ -4029,9 +4345,10 @@
       el.btnPrintDocBottom.addEventListener('click', () => window.print());
 
       el.btnNewContract.addEventListener('click', () => {
-        if (state.docType && !confirm('Tạo hợp đồng mới? (Hợp đồng cũ đã tạo link vẫn được lưu trong trình duyệt)')) {
+        if (state.docType && !confirm('Tạo hợp đồng mới? (Hợp đồng cũ đã tạo link vẫn hoạt động trong 24 giờ)')) {
           return;
         }
+        stopRealtimeSync();
         state.contractId = null;
         state.mode = 'admin';
         state.docType = null;
@@ -4042,6 +4359,8 @@
         state.zones = [];
         state.drawMode = false;
         state.completedAt = null;
+        state.createdAt = null;
+        state.expiresAt = null;
         clearStatus();
         try {
           history.replaceState(null, '', window.location.pathname + window.location.search);
@@ -4050,25 +4369,19 @@
       });
 
       // ============================================================
-      // Init: Restore contract if opened via #sign=ID
+      // Init: Restore contract from Cloud Firestore if opened via #sign=ID
       // ============================================================
-      function initFromHash() {
+      async function initFromHash() {
         const hash = window.location.hash || '';
         const match = hash.match(/#sign=([A-Z0-9-]+)/i);
         if (match && match[1]) {
-          const loaded = loadContractFromStorage(match[1]);
-          if (!loaded) {
-            setStatus(
-              'error',
-              `Không tìm thấy hợp đồng mã ${match[1]} trên trình duyệt này.`,
-              'Bản web tĩnh lưu hợp đồng trong bộ nhớ trình duyệt hiện tại. Để mở link từ điện thoại khác, hãy kết nối Firebase/Supabase.'
-            );
-          }
+          await loadContractById(match[1]);
         }
       }
 
       window.addEventListener('hashchange', initFromHash);
       initFromHash();
+      cleanupExpiredContracts();
     })();
   </script>
 </body>
