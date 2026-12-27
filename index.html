@@ -1399,7 +1399,7 @@
         <div class="brand-text">
           <h1 style="display:flex; align-items:center; gap:7px;">
             SignVN
-            <span id="appVersionBadge" style="display:inline-block; font-family:var(--font-mono); font-size:11px; font-weight:700; padding:2px 7px; border-radius:999px; background:var(--brand-soft); color:var(--brand); border:1px solid var(--brand-border); letter-spacing:0;">v1.6</span>
+            <span id="appVersionBadge" style="display:inline-block; font-family:var(--font-mono); font-size:11px; font-weight:700; padding:2px 7px; border-radius:999px; background:var(--brand-soft); color:var(--brand); border:1px solid var(--brand-border); letter-spacing:0;">v1.7</span>
           </h1>
           <span>Ký hợp đồng điện tử trực tuyến</span>
         </div>
@@ -2037,25 +2037,133 @@
         return null;
       }
 
-      function renderDocxParagraph(pNode, mediaMap = {}) {
-        let align = '';
-        let styleVal = '';
-        for (let i = 0; i < pNode.childNodes.length; i++) {
-          const ch = pNode.childNodes[i];
-          if (localNameOf(ch) === 'pPr') {
-            for (let j = 0; j < ch.childNodes.length; j++) {
-              const pr = ch.childNodes[j];
-              const ln = localNameOf(pr);
-              if (ln === 'jc') {
-                const v = getAttrByLocalName(pr, 'val');
-                if (v === 'center' || v === 'right' || v === 'left') align = v;
-                else if (v === 'both' || v === 'distribute') align = 'justify';
-              } else if (ln === 'pStyle') {
-                styleVal = (getAttrByLocalName(pr, 'val') || '').toLowerCase();
-              }
-            }
+      function normalizeWordFont(name) {
+        if (!name) return '';
+        const clean = name.replace(/['"]/g, '').trim();
+        if (!clean) return '';
+        if (/times/i.test(clean)) return "'Times New Roman', Times, Georgia, serif";
+        if (/cambria|georgia|garamond/i.test(clean)) return `'${clean}', Georgia, serif`;
+        return `'${clean}', 'Plus Jakarta Sans', Arial, sans-serif`;
+      }
+
+      function extractPPrStyle(pPrNode) {
+        const res = {};
+        if (!pPrNode) return res;
+        for (let j = 0; j < pPrNode.childNodes.length; j++) {
+          const pr = pPrNode.childNodes[j];
+          const ln = localNameOf(pr);
+          if (ln === 'jc') {
+            const v = getAttrByLocalName(pr, 'val');
+            if (v === 'center' || v === 'right' || v === 'left') res.align = v;
+            else if (v === 'both' || v === 'distribute') res.align = 'justify';
+          } else if (ln === 'pStyle') {
+            res.pStyle = getAttrByLocalName(pr, 'val') || '';
+          } else if (ln === 'ind') {
+            const left = parseInt(getAttrByLocalName(pr, 'left') || '', 10);
+            const firstLine = parseInt(getAttrByLocalName(pr, 'firstLine') || '', 10);
+            if (!isNaN(left) && left > 0) res.indLeftPt = Math.round((left / 20) * 10) / 10;
+            if (!isNaN(firstLine) && firstLine > 0) res.firstLinePt = Math.round((firstLine / 20) * 10) / 10;
+          } else if (ln === 'spacing') {
+            const after = parseInt(getAttrByLocalName(pr, 'after') || '', 10);
+            const before = parseInt(getAttrByLocalName(pr, 'before') || '', 10);
+            if (!isNaN(after)) res.spaceAfterPt = Math.round((after / 20) * 10) / 10;
+            if (!isNaN(before) && before > 0) res.spaceBeforePt = Math.round((before / 20) * 10) / 10;
           }
         }
+        return res;
+      }
+
+      function extractRPrStyle(rPrNode) {
+        const res = {};
+        if (!rPrNode) return res;
+        for (let k = 0; k < rPrNode.childNodes.length; k++) {
+          const rp = rPrNode.childNodes[k];
+          const rln = localNameOf(rp);
+          const val = getAttrByLocalName(rp, 'val');
+          if (rln === 'b') res.bold = val !== '0' && val !== 'false';
+          else if (rln === 'i') res.italic = val !== '0' && val !== 'false';
+          else if (rln === 'u') res.underline = val !== 'none';
+          else if (rln === 'sz') {
+            const hp = parseInt(val || '', 10);
+            if (!isNaN(hp) && hp > 0) res.fontSizePt = hp / 2;
+          } else if (rln === 'rFonts') {
+            const f = getAttrByLocalName(rp, 'ascii') || getAttrByLocalName(rp, 'hAnsi') || getAttrByLocalName(rp, 'cs');
+            if (f) res.fontFamily = normalizeWordFont(f);
+          } else if (rln === 'color') {
+            if (val && val.toLowerCase() !== 'auto' && /^[0-9a-f]{6}$/i.test(val)) {
+              res.color = '#' + val;
+            }
+          } else if (rln === 'rStyle') {
+            res.rStyle = val || '';
+          }
+        }
+        return res;
+      }
+
+      function parseDocxStyles(stylesXml) {
+        const defaults = { align: '', bold: false, italic: false, underline: false, fontSizePt: 13, fontFamily: "'Times New Roman', Times, Georgia, serif" };
+        const rawStyles = {};
+        if (!stylesXml) return { defaults, resolveStyle: () => ({ ...defaults }) };
+
+        const doc = new DOMParser().parseFromString(stylesXml, 'application/xml');
+        const docDef = doc.getElementsByTagNameNS('*', 'docDefaults')[0];
+        if (docDef) {
+          const rPrDef = docDef.getElementsByTagNameNS('*', 'rPr')[0];
+          const pPrDef = docDef.getElementsByTagNameNS('*', 'pPr')[0];
+          Object.assign(defaults, extractPPrStyle(pPrDef), extractRPrStyle(rPrDef));
+        }
+
+        const styleNodes = doc.getElementsByTagNameNS('*', 'style');
+        for (let i = 0; i < styleNodes.length; i++) {
+          const sn = styleNodes[i];
+          const id = getAttrByLocalName(sn, 'styleId');
+          if (!id) continue;
+          let basedOn = '';
+          let pPr = null, rPr = null;
+          for (let j = 0; j < sn.childNodes.length; j++) {
+            const ch = sn.childNodes[j];
+            const ln = localNameOf(ch);
+            if (ln === 'basedOn') basedOn = getAttrByLocalName(ch, 'val') || '';
+            else if (ln === 'pPr') pPr = ch;
+            else if (ln === 'rPr') rPr = ch;
+          }
+          const isDefault = getAttrByLocalName(sn, 'default') === '1' && getAttrByLocalName(sn, 'type') === 'paragraph';
+          rawStyles[id] = { basedOn, ...extractPPrStyle(pPr), ...extractRPrStyle(rPr) };
+          if (isDefault) {
+            if (rawStyles[id].fontFamily) defaults.fontFamily = rawStyles[id].fontFamily;
+            if (rawStyles[id].fontSizePt) defaults.fontSizePt = rawStyles[id].fontSizePt;
+          }
+        }
+
+        function resolveStyle(styleId) {
+          const chain = [];
+          let cur = styleId;
+          let guard = 0;
+          while (cur && rawStyles[cur] && guard < 8) {
+            chain.unshift(rawStyles[cur]);
+            cur = rawStyles[cur].basedOn;
+            guard++;
+          }
+          return Object.assign({ ...defaults }, ...chain);
+        }
+
+        return { defaults, resolveStyle };
+      }
+
+      function renderDocxParagraph(pNode, mediaMap = {}, styleCtx = null) {
+        let pPrNode = null;
+        for (let i = 0; i < pNode.childNodes.length; i++) {
+          if (localNameOf(pNode.childNodes[i]) === 'pPr') {
+            pPrNode = pNode.childNodes[i];
+            break;
+          }
+        }
+        const inlinePPr = extractPPrStyle(pPrNode);
+        const inherited = styleCtx ? styleCtx.resolveStyle(inlinePPr.pStyle) : {};
+        let align = inlinePPr.align || inherited.align || '';
+        const styleVal = (inlinePPr.pStyle || '').toLowerCase();
+        const indLeftPt = inlinePPr.indLeftPt != null ? inlinePPr.indLeftPt : inherited.indLeftPt;
+        const firstLinePt = inlinePPr.firstLinePt != null ? inlinePPr.firstLinePt : inherited.firstLinePt;
 
         const TAB_TOKEN = '\u0001DOCX_TAB\u0001';
 
@@ -2078,26 +2186,33 @@
           return '';
         }
 
+        function formatRunSegment(part, rStyle) {
+          if (!part) return '';
+          const css = [];
+          if (rStyle.fontSizePt) css.push(`font-size:${rStyle.fontSizePt}pt`);
+          if (rStyle.fontFamily) css.push(`font-family:${rStyle.fontFamily}`);
+          if (rStyle.color) css.push(`color:${rStyle.color}`);
+          let out = part;
+          if (rStyle.bold) out = `<strong>${out}</strong>`;
+          if (rStyle.italic) out = `<em>${out}</em>`;
+          if (rStyle.underline) out = `<u>${out}</u>`;
+          if (css.length > 0) out = `<span style="${css.join(';')}">${out}</span>`;
+          return out;
+        }
+
         function collectRuns(container) {
           let out = '';
           for (let i = 0; i < container.childNodes.length; i++) {
             const node = container.childNodes[i];
             const ln = localNameOf(node);
             if (ln === 'r') {
-              let isBold = false, isItalic = false, isUnderline = false;
+              let rPrNode = null;
               let runHtml = '';
               for (let j = 0; j < node.childNodes.length; j++) {
                 const c = node.childNodes[j];
                 const cln = localNameOf(c);
                 if (cln === 'rPr') {
-                  for (let k = 0; k < c.childNodes.length; k++) {
-                    const rp = c.childNodes[k];
-                    const rln = localNameOf(rp);
-                    const val = getAttrByLocalName(rp, 'val');
-                    if (rln === 'b' && val !== '0' && val !== 'false') isBold = true;
-                    if (rln === 'i' && val !== '0' && val !== 'false') isItalic = true;
-                    if (rln === 'u' && val !== 'none') isUnderline = true;
-                  }
+                  rPrNode = c;
                 } else if (cln === 't') {
                   runHtml += escapeHtml(c.textContent || '');
                 } else if (cln === 'tab') {
@@ -2109,22 +2224,22 @@
                 }
               }
               if (runHtml) {
-                // Keep TAB_TOKEN outside inline formatting tags so splitting works cleanly
+                const inlineRPr = extractRPrStyle(rPrNode);
+                const runStyleFromRef = (inlineRPr.rStyle && styleCtx) ? styleCtx.resolveStyle(inlineRPr.rStyle) : {};
+                const mergedR = {
+                  bold: inlineRPr.bold !== undefined ? inlineRPr.bold : (runStyleFromRef.bold !== undefined ? runStyleFromRef.bold : Boolean(inherited.bold)),
+                  italic: inlineRPr.italic !== undefined ? inlineRPr.italic : (runStyleFromRef.italic !== undefined ? runStyleFromRef.italic : Boolean(inherited.italic)),
+                  underline: inlineRPr.underline !== undefined ? inlineRPr.underline : (runStyleFromRef.underline !== undefined ? runStyleFromRef.underline : Boolean(inherited.underline)),
+                  fontSizePt: inlineRPr.fontSizePt || runStyleFromRef.fontSizePt || inherited.fontSizePt,
+                  fontFamily: inlineRPr.fontFamily || runStyleFromRef.fontFamily || '',
+                  color: inlineRPr.color || runStyleFromRef.color || ''
+                };
+
                 if (runHtml.includes(TAB_TOKEN)) {
-                  const parts = runHtml.split(TAB_TOKEN).map((part) => {
-                    if (!part) return '';
-                    let p = part;
-                    if (isBold) p = `<strong>${p}</strong>`;
-                    if (isItalic) p = `<em>${p}</em>`;
-                    if (isUnderline) p = `<u>${p}</u>`;
-                    return p;
-                  });
+                  const parts = runHtml.split(TAB_TOKEN).map((part) => formatRunSegment(part, mergedR));
                   out += parts.join(TAB_TOKEN);
                 } else {
-                  if (isBold) runHtml = `<strong>${runHtml}</strong>`;
-                  if (isItalic) runHtml = `<em>${runHtml}</em>`;
-                  if (isUnderline) runHtml = `<u>${runHtml}</u>`;
-                  out += runHtml;
+                  out += formatRunSegment(runHtml, mergedR);
                 }
               }
             } else if (ln === 'hyperlink' || ln === 'ins' || ln === 'smartTag' || ln === 'sdt' || ln === 'sdtContent') {
@@ -2136,28 +2251,37 @@
 
         const rawInner = collectRuns(pNode);
         const stripTags = (h) => h.replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').trim();
+        const plainText = stripTags(rawInner.replace(new RegExp(TAB_TOKEN, 'g'), ' '));
 
-        // Detect 2-column side-by-side signature rows (separated by tabs OR 4+ consecutive spaces)
+        // Vietnamese standard Quốc hiệu / Tiêu ngữ lines are always centered even when spaced/tabbed in Word
+        const isQuocHieu = /^CỘNG\s+HÒA\s+XÃ\s+HỘI\s+CHỦ\s+NGHĨA\s+VIỆT\s+NAM$/i.test(plainText) ||
+          /^Độc\s+lập\s*[–-]\s*Tự\s+do\s*[–-]\s*Hạnh\s+phúc$/i.test(plainText);
+        if (isQuocHieu) {
+          align = 'center';
+        }
+
+        // Detect 2-column side-by-side signature rows (separated by tabs OR 5+ consecutive spaces)
         let twoColParts = null;
-        if (rawInner.includes(TAB_TOKEN)) {
-          const nonEmpty = rawInner.split(TAB_TOKEN).map((s) => s.trim()).filter((s) => stripTags(s).length > 0 || s.includes('<img'));
-          if (nonEmpty.length === 2) {
-            const leftTxt = stripTags(nonEmpty[0]);
-            const rightTxt = stripTags(nonEmpty[1]);
-            const isFormColon = rightTxt.startsWith(':') || leftTxt.endsWith(':');
-            if (!isFormColon && leftTxt.length <= 50 && rightTxt.length <= 50) {
-              twoColParts = nonEmpty;
+        if (!isQuocHieu) {
+          if (rawInner.includes(TAB_TOKEN)) {
+            const nonEmpty = rawInner.split(TAB_TOKEN).map((s) => s.trim()).filter((s) => stripTags(s).length > 0 || s.includes('<img'));
+            if (nonEmpty.length === 2) {
+              const leftTxt = stripTags(nonEmpty[0]);
+              const rightTxt = stripTags(nonEmpty[1]);
+              const isFormColon = rightTxt.startsWith(':') || leftTxt.endsWith(':');
+              if (!isFormColon && leftTxt.length <= 50 && rightTxt.length <= 50) {
+                twoColParts = nonEmpty;
+              }
             }
-          }
-        } else {
-          // Also handle contracts where Bên A and Bên B were separated by 5+ spaces
-          const spaceSplit = rawInner.split(/ {5,}/).map((s) => s.trim()).filter((s) => stripTags(s).length > 0 || s.includes('<img'));
-          if (spaceSplit.length === 2) {
-            const leftTxt = stripTags(spaceSplit[0]);
-            const rightTxt = stripTags(spaceSplit[1]);
-            const isFormColon = rightTxt.startsWith(':') || leftTxt.endsWith(':');
-            if (!isFormColon && leftTxt.length <= 50 && rightTxt.length <= 50) {
-              twoColParts = spaceSplit;
+          } else {
+            const spaceSplit = rawInner.split(/ {5,}/).map((s) => s.trim()).filter((s) => stripTags(s).length > 0 || s.includes('<img'));
+            if (spaceSplit.length === 2) {
+              const leftTxt = stripTags(spaceSplit[0]);
+              const rightTxt = stripTags(spaceSplit[1]);
+              const isFormColon = rightTxt.startsWith(':') || leftTxt.endsWith(':');
+              if (!isFormColon && leftTxt.length <= 50 && rightTxt.length <= 50) {
+                twoColParts = spaceSplit;
+              }
             }
           }
         }
@@ -2166,22 +2290,35 @@
           return `<div class="docx-two-col"><div>${twoColParts[0]}</div><div>${twoColParts[1]}</div></div>`;
         }
 
-        const inner = rawInner
-          .replace(new RegExp(TAB_TOKEN, 'g'), '<span style="display:inline-block; min-width:2.4em;"></span>')
-          .replace(/ {2,}/g, (m) => '&nbsp;'.repeat(m.length));
+        // For centered lines (like Quốc hiệu / titles), strip leading/trailing tabs & spaces so centering is exact
+        let inner;
+        if (align === 'center') {
+          inner = rawInner
+            .replace(new RegExp(TAB_TOKEN, 'g'), ' ')
+            .replace(/^(?:\s|&nbsp;)+|(?:\s|&nbsp;)+$/g, '');
+        } else {
+          inner = rawInner
+            .replace(new RegExp(TAB_TOKEN, 'g'), '<span style="display:inline-block; min-width:2.4em;"></span>')
+            .replace(/ {2,}/g, (m) => '&nbsp;'.repeat(m.length));
+        }
 
-        const alignAttr = align ? ` style="text-align:${align};"` : '';
-        if (!stripTags(inner) && !inner.includes('<img')) return `<p${alignAttr}>&nbsp;</p>`;
+        const pStyles = [];
+        if (align) pStyles.push(`text-align:${align}`);
+        if (indLeftPt && align !== 'center') pStyles.push(`padding-left:${indLeftPt}pt`);
+        if (firstLinePt && align !== 'center') pStyles.push(`text-indent:${firstLinePt}pt`);
+        const styleAttr = pStyles.length ? ` style="${pStyles.join(';')};"` : '';
+
+        if (!stripTags(inner) && !inner.includes('<img')) return `<p${styleAttr}>&nbsp;</p>`;
         if (styleVal.includes('title') || styleVal.includes('heading1')) {
-          return `<h2${alignAttr}>${inner}</h2>`;
+          return `<h2${styleAttr}>${inner}</h2>`;
         }
         if (styleVal.includes('heading2') || styleVal.includes('heading3')) {
-          return `<h3${alignAttr}>${inner}</h3>`;
+          return `<h3${styleAttr}>${inner}</h3>`;
         }
-        return `<p${alignAttr}>${inner}</p>`;
+        return `<p${styleAttr}>${inner}</p>`;
       }
 
-      function renderDocxTable(tblNode, mediaMap = {}) {
+      function renderDocxTable(tblNode, mediaMap = {}, styleCtx = null) {
         let html = '<table>';
         for (let i = 0; i < tblNode.childNodes.length; i++) {
           const tr = tblNode.childNodes[i];
@@ -2203,7 +2340,7 @@
                   }
                 }
               } else if (ln === 'p') {
-                cellHtml += renderDocxParagraph(ch, mediaMap);
+                cellHtml += renderDocxParagraph(ch, mediaMap, styleCtx);
               }
             }
             const spanAttr = colspan > 1 ? ` colspan="${colspan}"` : '';
@@ -2221,6 +2358,10 @@
         if (!docXml) {
           throw new Error('Không tìm thấy nội dung word/document.xml trong file Word.');
         }
+
+        // Parse word/styles.xml so inherited alignment, fonts, bold, and sizes match Word accurately
+        const stylesXml = await zip.getText('word/styles.xml');
+        const styleCtx = parseDocxStyles(stylesXml);
 
         // Extract embedded images (e.g. logos, existing signatures) from word/_rels/document.xml.rels
         const mediaMap = {};
@@ -2253,13 +2394,15 @@
         for (let i = 0; i < body.childNodes.length; i++) {
           const node = body.childNodes[i];
           const ln = localNameOf(node);
-          if (ln === 'p') html += renderDocxParagraph(node, mediaMap);
-          else if (ln === 'tbl') html += renderDocxTable(node, mediaMap);
+          if (ln === 'p') html += renderDocxParagraph(node, mediaMap, styleCtx);
+          else if (ln === 'tbl') html += renderDocxTable(node, mediaMap, styleCtx);
         }
         if (!html.trim()) {
           throw new Error('File Word không có nội dung văn bản hiển thị được.');
         }
-        return html;
+        const defFont = styleCtx.defaults.fontFamily || "'Times New Roman', Times, Georgia, serif";
+        const defSize = styleCtx.defaults.fontSizePt || 13;
+        return `<div style="font-family:${defFont}; font-size:${defSize}pt;">${html}</div>`;
       }
 
       function colLettersToIndex(ref) {
