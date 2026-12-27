@@ -689,6 +689,24 @@
       line-height: 1.65;
     }
 
+    .docx-render p {
+      margin: 0 0 8px;
+    }
+
+    .docx-two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+      text-align: center;
+      margin: 12px 0;
+      align-items: start;
+    }
+
+    .docx-render img {
+      max-width: 100%;
+      height: auto;
+    }
+
     .docx-render h1, .docx-render h2, .docx-render h3 {
       color: #0f172a;
       margin-top: 1em;
@@ -1950,7 +1968,7 @@
           cdOffset += 46 + nameLen + extraLen + commentLen;
         }
 
-        async function getText(name) {
+        async function getBinary(name) {
           const entry = entries.get(name);
           if (!entry) return null;
           const lh = entry.localOffset;
@@ -1961,7 +1979,7 @@
           const raw = bytes.subarray(dataStart, dataStart + entry.compSize);
 
           if (entry.method === 0) {
-            return decoder.decode(raw);
+            return raw;
           }
           if (entry.method === 8) {
             if (typeof DecompressionStream === 'undefined') {
@@ -1969,12 +1987,26 @@
             }
             const ds = new DecompressionStream('deflate-raw');
             const decompressed = await new Response(new Blob([raw]).stream().pipeThrough(ds)).arrayBuffer();
-            return decoder.decode(decompressed);
+            return new Uint8Array(decompressed);
           }
           throw new Error('Phương thức nén không hỗ trợ: ' + entry.method);
         }
 
-        return { entries, getText };
+        async function getText(name) {
+          const bin = await getBinary(name);
+          return bin ? decoder.decode(bin) : null;
+        }
+
+        return { entries, getText, getBinary };
+      }
+
+      function uint8ToBase64(u8) {
+        let bin = '';
+        const chunk = 0x8000;
+        for (let i = 0; i < u8.length; i += chunk) {
+          bin += String.fromCharCode.apply(null, u8.subarray(i, i + chunk));
+        }
+        return btoa(bin);
       }
 
       function localNameOf(node) {
@@ -1991,7 +2023,7 @@
         return null;
       }
 
-      function renderDocxParagraph(pNode) {
+      function renderDocxParagraph(pNode, mediaMap = {}) {
         let align = '';
         let styleVal = '';
         for (let i = 0; i < pNode.childNodes.length; i++) {
@@ -2009,6 +2041,27 @@
               }
             }
           }
+        }
+
+        const TAB_TOKEN = '\u0001DOCX_TAB\u0001';
+
+        function extractDrawingImg(drawingNode) {
+          if (!drawingNode || !drawingNode.getElementsByTagNameNS) return '';
+          const blips = drawingNode.getElementsByTagNameNS('*', 'blip');
+          for (let i = 0; i < blips.length; i++) {
+            const rid = getAttrByLocalName(blips[i], 'embed');
+            if (rid && mediaMap[rid]) {
+              return `<img src="${mediaMap[rid]}" alt="Hình ảnh tài liệu" style="max-width:260px; max-height:130px; height:auto; vertical-align:middle;" />`;
+            }
+          }
+          const imgDatas = drawingNode.getElementsByTagNameNS('*', 'imagedata');
+          for (let i = 0; i < imgDatas.length; i++) {
+            const rid = getAttrByLocalName(imgDatas[i], 'id');
+            if (rid && mediaMap[rid]) {
+              return `<img src="${mediaMap[rid]}" alt="Hình ảnh tài liệu" style="max-width:260px; max-height:130px; height:auto; vertical-align:middle;" />`;
+            }
+          }
+          return '';
         }
 
         function collectRuns(container) {
@@ -2034,29 +2087,77 @@
                 } else if (cln === 't') {
                   runHtml += escapeHtml(c.textContent || '');
                 } else if (cln === 'tab') {
-                  runHtml += '&emsp;&emsp;';
+                  runHtml += TAB_TOKEN;
                 } else if (cln === 'br' || cln === 'cr') {
                   runHtml += '<br/>';
+                } else if (cln === 'drawing' || cln === 'pict') {
+                  runHtml += extractDrawingImg(c);
                 }
               }
               if (runHtml) {
-                if (isBold) runHtml = `<strong>${runHtml}</strong>`;
-                if (isItalic) runHtml = `<em>${runHtml}</em>`;
-                if (isUnderline) runHtml = `<u>${runHtml}</u>`;
-                out += runHtml;
+                // Keep TAB_TOKEN outside inline formatting tags so splitting works cleanly
+                if (runHtml.includes(TAB_TOKEN)) {
+                  const parts = runHtml.split(TAB_TOKEN).map((part) => {
+                    if (!part) return '';
+                    let p = part;
+                    if (isBold) p = `<strong>${p}</strong>`;
+                    if (isItalic) p = `<em>${p}</em>`;
+                    if (isUnderline) p = `<u>${p}</u>`;
+                    return p;
+                  });
+                  out += parts.join(TAB_TOKEN);
+                } else {
+                  if (isBold) runHtml = `<strong>${runHtml}</strong>`;
+                  if (isItalic) runHtml = `<em>${runHtml}</em>`;
+                  if (isUnderline) runHtml = `<u>${runHtml}</u>`;
+                  out += runHtml;
+                }
               }
-            } else if (ln === 'hyperlink' || ln === 'ins' || ln === 'smartTag' || ln === 'sdt') {
-              out += collectRuns(node);
-            } else if (ln === 'sdtContent') {
+            } else if (ln === 'hyperlink' || ln === 'ins' || ln === 'smartTag' || ln === 'sdt' || ln === 'sdtContent') {
               out += collectRuns(node);
             }
           }
           return out;
         }
 
-        const inner = collectRuns(pNode);
+        const rawInner = collectRuns(pNode);
+        const stripTags = (h) => h.replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').trim();
+
+        // Detect 2-column side-by-side signature rows (separated by tabs OR 4+ consecutive spaces)
+        let twoColParts = null;
+        if (rawInner.includes(TAB_TOKEN)) {
+          const nonEmpty = rawInner.split(TAB_TOKEN).map((s) => s.trim()).filter((s) => stripTags(s).length > 0 || s.includes('<img'));
+          if (nonEmpty.length === 2) {
+            const leftTxt = stripTags(nonEmpty[0]);
+            const rightTxt = stripTags(nonEmpty[1]);
+            const isFormColon = rightTxt.startsWith(':') || leftTxt.endsWith(':');
+            if (!isFormColon && leftTxt.length <= 50 && rightTxt.length <= 50) {
+              twoColParts = nonEmpty;
+            }
+          }
+        } else {
+          // Also handle contracts where Bên A and Bên B were separated by 5+ spaces
+          const spaceSplit = rawInner.split(/ {5,}/).map((s) => s.trim()).filter((s) => stripTags(s).length > 0 || s.includes('<img'));
+          if (spaceSplit.length === 2) {
+            const leftTxt = stripTags(spaceSplit[0]);
+            const rightTxt = stripTags(spaceSplit[1]);
+            const isFormColon = rightTxt.startsWith(':') || leftTxt.endsWith(':');
+            if (!isFormColon && leftTxt.length <= 50 && rightTxt.length <= 50) {
+              twoColParts = spaceSplit;
+            }
+          }
+        }
+
+        if (twoColParts) {
+          return `<div class="docx-two-col"><div>${twoColParts[0]}</div><div>${twoColParts[1]}</div></div>`;
+        }
+
+        const inner = rawInner
+          .replace(new RegExp(TAB_TOKEN, 'g'), '<span style="display:inline-block; min-width:2.4em;"></span>')
+          .replace(/ {2,}/g, (m) => '&nbsp;'.repeat(m.length));
+
         const alignAttr = align ? ` style="text-align:${align};"` : '';
-        if (!inner.trim()) return `<p${alignAttr}>&nbsp;</p>`;
+        if (!stripTags(inner) && !inner.includes('<img')) return `<p${alignAttr}>&nbsp;</p>`;
         if (styleVal.includes('title') || styleVal.includes('heading1')) {
           return `<h2${alignAttr}>${inner}</h2>`;
         }
@@ -2066,7 +2167,7 @@
         return `<p${alignAttr}>${inner}</p>`;
       }
 
-      function renderDocxTable(tblNode) {
+      function renderDocxTable(tblNode, mediaMap = {}) {
         let html = '<table>';
         for (let i = 0; i < tblNode.childNodes.length; i++) {
           const tr = tblNode.childNodes[i];
@@ -2088,7 +2189,7 @@
                   }
                 }
               } else if (ln === 'p') {
-                cellHtml += renderDocxParagraph(ch);
+                cellHtml += renderDocxParagraph(ch, mediaMap);
               }
             }
             const spanAttr = colspan > 1 ? ` colspan="${colspan}"` : '';
@@ -2106,6 +2207,29 @@
         if (!docXml) {
           throw new Error('Không tìm thấy nội dung word/document.xml trong file Word.');
         }
+
+        // Extract embedded images (e.g. logos, existing signatures) from word/_rels/document.xml.rels
+        const mediaMap = {};
+        const relsXml = await zip.getText('word/_rels/document.xml.rels');
+        if (relsXml) {
+          const relDoc = new DOMParser().parseFromString(relsXml, 'application/xml');
+          const rels = relDoc.getElementsByTagNameNS('*', 'Relationship');
+          for (let i = 0; i < rels.length; i++) {
+            const id = rels[i].getAttribute('Id');
+            let target = rels[i].getAttribute('Target') || '';
+            if (!id || !target.includes('media/')) continue;
+            target = target.replace(/^\/+/, '');
+            if (!target.startsWith('word/')) target = 'word/' + target;
+            try {
+              const bin = await zip.getBinary(target);
+              if (!bin) continue;
+              const ext = target.split('.').pop().toLowerCase();
+              const mime = ext === 'png' ? 'image/png' : ext === 'gif' ? 'image/gif' : ext === 'webp' ? 'image/webp' : 'image/jpeg';
+              mediaMap[id] = `data:${mime};base64,${uint8ToBase64(bin)}`;
+            } catch (_) {}
+          }
+        }
+
         const xmlDoc = new DOMParser().parseFromString(docXml, 'application/xml');
         const body = xmlDoc.getElementsByTagNameNS('*', 'body')[0] || xmlDoc.getElementsByTagName('w:body')[0];
         if (!body) {
@@ -2115,8 +2239,8 @@
         for (let i = 0; i < body.childNodes.length; i++) {
           const node = body.childNodes[i];
           const ln = localNameOf(node);
-          if (ln === 'p') html += renderDocxParagraph(node);
-          else if (ln === 'tbl') html += renderDocxTable(node);
+          if (ln === 'p') html += renderDocxParagraph(node, mediaMap);
+          else if (ln === 'tbl') html += renderDocxTable(node, mediaMap);
         }
         if (!html.trim()) {
           throw new Error('File Word không có nội dung văn bản hiển thị được.');
@@ -2350,20 +2474,16 @@
             return;
           }
 
-          // 3. Word (.docx)
+          // 3. Word (.docx) — use native A4-preserving parser first (keeps alignment, 2-side tabs & embedded images)
           if (ext === 'docx' || mime.includes('wordprocessingml')) {
             const buffer = await readFileAs(file, 'arrayBuffer');
             let html = '';
-            let usedNative = false;
             try {
+              html = await parseDocxNative(buffer);
+            } catch (_) {
               await ensureLibrary('mammoth', (msg) => setStatus('loading', `Đang xử lý "${name}"...`, msg));
               const result = await window.mammoth.convertToHtml({ arrayBuffer: buffer });
               html = result.value || '';
-            } catch (_) {
-              // Automatic zero-CDN fallback (works in Preview iframe & offline)
-              setStatus('loading', `Đang đọc "${name}" bằng bộ đọc Word nội bộ...`, 'Không cần tải thư viện ngoài...');
-              html = await parseDocxNative(buffer);
-              usedNative = true;
             }
             if (!html || !html.trim()) {
               throw new Error('File Word không có nội dung văn bản hiển thị được.');
@@ -2373,9 +2493,7 @@
             setStatus(
               'success',
               `Đã tải Word: ${name} (${sizeStr})`,
-              usedNative
-                ? 'Đã mở trực tiếp bằng bộ đọc Word nội bộ (không cần CDN).'
-                : 'Văn bản đã sẵn sàng để thiết lập vùng ký.'
+              'Giữ nguyên căn lề A4 và bố cục ký tên 2 bên. Sẵn sàng thiết lập vùng ký!'
             );
             renderAll();
             maybeAutoDetectAfterLoad();
@@ -3128,7 +3246,7 @@
 
         // Strategy 1: HTML DOM scan (Word .docx, Excel, CSV, Sample contract)
         if (state.docType !== 'image' && state.docType !== 'pdf') {
-          const nodes = Array.from(el.docContent.querySelectorAll('td, th, p, h2, h3, h4, .sig-party-title'));
+          const nodes = Array.from(el.docContent.querySelectorAll('td, th, p, h2, h3, h4, .sig-party-title, .docx-two-col > div'));
           const scored = [];
 
           nodes.forEach((node) => {
@@ -3739,9 +3857,25 @@
         }
 
         // Walk top-level blocks in docContent
-        const blocks = el.docContent.querySelectorAll('h1, h2, h3, p, tr, .quoc-hieu, .contract-no, .clause-title');
+        const blocks = el.docContent.querySelectorAll('h1, h2, h3, p, tr, .docx-two-col, .quoc-hieu, .contract-no, .clause-title');
         blocks.forEach((node) => {
           if (node.closest('tr') && node.tagName !== 'TR') return;
+          if (node.closest('.docx-two-col') && !node.classList.contains('docx-two-col')) return;
+          if (node.classList.contains('docx-two-col')) {
+            const cols = node.querySelectorAll(':scope > div');
+            const left = (cols[0] && (cols[0].innerText || cols[0].textContent) || '').replace(/\s+/g, ' ').trim();
+            const right = (cols[1] && (cols[1].innerText || cols[1].textContent) || '').replace(/\s+/g, ' ').trim();
+            if (left || right) {
+              ensureSpace(36);
+              cur.ctx.font = '700 21px sans-serif';
+              cur.ctx.fillStyle = '#111827';
+              const half = CONTENT_W / 2;
+              if (left) cur.ctx.fillText(left, MARGIN + (half - cur.ctx.measureText(left).width) / 2, cur.y + 24);
+              if (right) cur.ctx.fillText(right, MARGIN + half + (half - cur.ctx.measureText(right).width) / 2, cur.y + 24);
+              cur.y += 38;
+            }
+            return;
+          }
           const txt = (node.innerText || node.textContent || '').replace(/\s+/g, ' ').trim();
           if (!txt) return;
           const tag = node.tagName;
