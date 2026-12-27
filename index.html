@@ -848,6 +848,60 @@
       display: flex;
     }
 
+    .edit-mode-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 10px 14px;
+      background: #0f766e;
+      color: #fff;
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+
+    .edit-mode-banner.visible {
+      display: flex;
+    }
+
+    .edit-fmt-btn {
+      background: rgba(255, 255, 255, 0.16);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      border-radius: 6px;
+      min-width: 32px;
+      height: 32px;
+      padding: 0 8px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .edit-fmt-btn:hover {
+      background: rgba(255, 255, 255, 0.28);
+    }
+
+    .doc-canvas-wrapper.editing-content {
+      user-select: text;
+      -webkit-user-select: text;
+      outline: 3px solid #0f766e;
+    }
+
+    .doc-canvas-wrapper.editing-content .doc-content {
+      cursor: text;
+      outline: none;
+    }
+
+    .doc-canvas-wrapper.editing-content .zones-overlay {
+      opacity: 0.22;
+      pointer-events: none !important;
+    }
+
+    .doc-canvas-wrapper.editing-content .sig-zone {
+      pointer-events: none !important;
+    }
+
     .zone-delete-btn {
       position: absolute;
       top: -15px;
@@ -1399,7 +1453,7 @@
         <div class="brand-text">
           <h1 style="display:flex; align-items:center; gap:7px;">
             SignVN
-            <span id="appVersionBadge" style="display:inline-block; font-family:var(--font-mono); font-size:11px; font-weight:700; padding:2px 7px; border-radius:999px; background:var(--brand-soft); color:var(--brand); border:1px solid var(--brand-border); letter-spacing:0;">v1.8</span>
+            <span id="appVersionBadge" style="display:inline-block; font-family:var(--font-mono); font-size:11px; font-weight:700; padding:2px 7px; border-radius:999px; background:var(--brand-soft); color:var(--brand); border:1px solid var(--brand-border); letter-spacing:0;">v1.9</span>
           </h1>
           <span>Ký hợp đồng điện tử trực tuyến</span>
         </div>
@@ -1524,6 +1578,9 @@
     <section class="card workspace-toolbar" id="adminToolbar">
       <div class="toolbar-group">
         <input type="text" class="role-input" id="roleLabelInput" placeholder="Tên người ký (VD: Bên A)" value="Bên A" />
+        <button type="button" class="btn btn-outline" id="btnToggleEditContent" title="Chỉnh sửa trực tiếp chữ và số liệu trên hợp đồng">
+          📝 Sửa nội dung
+        </button>
         <button type="button" class="btn btn-soft" id="btnAutoDetect" title="Tự động tìm các mục Bên A, Bên B, Ký tên trong hợp đồng">
           ✨ Tự nhận diện vùng ký
         </button>
@@ -1567,6 +1624,18 @@
         <button type="button" class="btn btn-outline btn-sm" id="btnExitDrawMode" style="background:#fff; color:#1d4ed8; border-color:#fff;">
           Xong / Cuộn trang
         </button>
+      </div>
+      <div class="edit-mode-banner" id="editModeBanner">
+        <span>📝 Đang sửa nội dung — Chạm vào chữ hoặc bảng để gõ sửa trực tiếp</span>
+        <div class="toolbar-group">
+          <button type="button" class="edit-fmt-btn" data-cmd="bold" title="In đậm"><b>B</b></button>
+          <button type="button" class="edit-fmt-btn" data-cmd="italic" title="In nghiêng"><i>I</i></button>
+          <button type="button" class="edit-fmt-btn" data-cmd="underline" title="Gạch chân"><u>U</u></button>
+          <button type="button" class="edit-fmt-btn" data-cmd="undo" title="Hoàn tác">↶</button>
+          <button type="button" class="btn btn-outline btn-sm" id="btnExitEditMode" style="background:#fff; color:#0f766e; border-color:#fff;">
+            ✓ Xong chỉnh sửa
+          </button>
+        </div>
       </div>
       <div class="stage-scroll" id="stageScroll">
         <div class="a4-scale-box" id="a4ScaleBox">
@@ -1767,6 +1836,7 @@
         activeSheet: '',
         zones: [], // { id, label, xPct, yPct, wPct, hPct, signed, signatureDataUrl, signedAt }
         drawMode: false,
+        editContentMode: false,
         selectedZoneId: null,
         activeSignZoneId: null,
         completedAt: null,
@@ -1805,6 +1875,7 @@
         btnPrintDocBottom: document.getElementById('btnPrintDocBottom'),
         adminToolbar: document.getElementById('adminToolbar'),
         roleLabelInput: document.getElementById('roleLabelInput'),
+        btnToggleEditContent: document.getElementById('btnToggleEditContent'),
         btnAutoDetect: document.getElementById('btnAutoDetect'),
         chkAutoDetect: document.getElementById('chkAutoDetect'),
         btnToggleDraw: document.getElementById('btnToggleDraw'),
@@ -1815,6 +1886,8 @@
         sheetTabs: document.getElementById('sheetTabs'),
         drawModeBanner: document.getElementById('drawModeBanner'),
         btnExitDrawMode: document.getElementById('btnExitDrawMode'),
+        editModeBanner: document.getElementById('editModeBanner'),
+        btnExitEditMode: document.getElementById('btnExitEditMode'),
         docWrapper: document.getElementById('docWrapper'),
         docContent: document.getElementById('docContent'),
         zonesOverlay: document.getElementById('zonesOverlay'),
@@ -3131,8 +3204,16 @@
         el.uploadPanel.style.display = state.mode === 'admin' ? 'block' : 'none';
 
         // Admin toolbar
+        const canEditText = hasDoc && state.mode === 'admin' && state.docType !== 'image' && state.docType !== 'pdf';
+        if (!canEditText) state.editContentMode = false;
         el.adminToolbar.classList.toggle('visible', hasDoc && state.mode === 'admin');
         el.drawModeBanner.classList.toggle('visible', hasDoc && state.mode === 'admin' && state.drawMode);
+        el.editModeBanner.classList.toggle('visible', canEditText && state.editContentMode);
+        el.btnToggleEditContent.style.display = canEditText ? 'inline-flex' : 'none';
+        el.btnToggleEditContent.className = state.editContentMode ? 'btn btn-soft active' : 'btn btn-outline';
+        el.btnToggleEditContent.textContent = state.editContentMode ? '✓ Xong sửa nội dung' : '📝 Sửa nội dung';
+        el.docWrapper.classList.toggle('editing-content', canEditText && state.editContentMode);
+        el.docContent.contentEditable = (canEditText && state.editContentMode) ? 'true' : 'false';
         el.btnToggleDraw.classList.toggle('active', state.drawMode);
         el.btnToggleDraw.querySelector('span').textContent = state.drawMode
           ? 'Đang vẽ (Bấm để cuộn)'
@@ -4045,7 +4126,68 @@
         }
       });
 
+      function syncEditedHtmlFromDom() {
+        if (state.docType && state.docType !== 'image' && state.docType !== 'pdf' && el.docContent) {
+          state.docHtml = el.docContent.innerHTML;
+          if (state.excelSheets && state.activeSheet) {
+            state.excelSheets.htmlBySheet[state.activeSheet] = state.docHtml;
+          }
+        }
+      }
+
+      el.docContent.addEventListener('input', () => {
+        if (!state.editContentMode) return;
+        syncEditedHtmlFromDom();
+        requestAnimationFrame(updateA4Scale);
+      });
+
+      function setEditContentMode(enabled) {
+        if (enabled && (state.docType === 'image' || state.docType === 'pdf')) {
+          showToast('Chế độ sửa chữ chỉ áp dụng cho file Word (.docx), Excel/CSV và Hợp đồng mẫu.');
+          return;
+        }
+        if (!enabled && state.editContentMode) {
+          syncEditedHtmlFromDom();
+        }
+        state.editContentMode = enabled;
+        if (enabled) {
+          state.drawMode = false;
+          state.selectedZoneId = null;
+        }
+        renderAll();
+        if (enabled) {
+          el.docContent.focus();
+          showToast('📝 Đã bật sửa nội dung — chạm trực tiếp vào văn bản để gõ sửa');
+        } else {
+          showToast('✅ Đã lưu nội dung vừa chỉnh sửa');
+        }
+      }
+
+      el.btnToggleEditContent.addEventListener('click', () => {
+        setEditContentMode(!state.editContentMode);
+      });
+
+      el.btnExitEditMode.addEventListener('click', () => {
+        setEditContentMode(false);
+      });
+
+      document.querySelectorAll('.edit-fmt-btn').forEach((btn) => {
+        btn.addEventListener('mousedown', (e) => e.preventDefault());
+        btn.addEventListener('click', () => {
+          if (!state.editContentMode) return;
+          const cmd = btn.dataset.cmd;
+          try {
+            document.execCommand(cmd, false, null);
+            syncEditedHtmlFromDom();
+          } catch (_) {}
+        });
+      });
+
       el.btnToggleDraw.addEventListener('click', () => {
+        if (state.editContentMode) {
+          syncEditedHtmlFromDom();
+          state.editContentMode = false;
+        }
         state.drawMode = !state.drawMode;
         if (state.drawMode) state.selectedZoneId = null;
         renderAll();
@@ -4063,12 +4205,26 @@
       });
 
       el.btnAutoDetect.addEventListener('click', () => {
+        if (state.editContentMode) {
+          syncEditedHtmlFromDom();
+          state.editContentMode = false;
+        }
         autoDetectSignatureZones({ isAuto: false });
       });
 
-      el.btnAddQuickZone.addEventListener('click', addQuickZone);
+      el.btnAddQuickZone.addEventListener('click', () => {
+        if (state.editContentMode) {
+          syncEditedHtmlFromDom();
+          state.editContentMode = false;
+        }
+        addQuickZone();
+      });
 
       el.btnCreateLink.addEventListener('click', async () => {
+        if (state.editContentMode) {
+          syncEditedHtmlFromDom();
+          state.editContentMode = false;
+        }
         if (state.zones.length === 0) {
           showToast('Vui lòng vẽ ít nhất 1 vùng ký tên trước.');
           return;
