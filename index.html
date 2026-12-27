@@ -1399,7 +1399,7 @@
         <div class="brand-text">
           <h1 style="display:flex; align-items:center; gap:7px;">
             SignVN
-            <span id="appVersionBadge" style="display:inline-block; font-family:var(--font-mono); font-size:11px; font-weight:700; padding:2px 7px; border-radius:999px; background:var(--brand-soft); color:var(--brand); border:1px solid var(--brand-border); letter-spacing:0;">v1.7</span>
+            <span id="appVersionBadge" style="display:inline-block; font-family:var(--font-mono); font-size:11px; font-weight:700; padding:2px 7px; border-radius:999px; background:var(--brand-soft); color:var(--brand); border:1px solid var(--brand-border); letter-spacing:0;">v1.8</span>
           </h1>
           <span>Ký hợp đồng điện tử trực tuyến</span>
         </div>
@@ -3684,38 +3684,40 @@
 
         // Strategy 1: HTML DOM scan (Word .docx, Excel, CSV, Sample contract)
         if (state.docType !== 'image' && state.docType !== 'pdf') {
-          const nodes = Array.from(el.docContent.querySelectorAll('td, th, p, h2, h3, h4, .sig-party-title, .docx-two-col > div'));
+          const nodes = Array.from(el.docContent.querySelectorAll('.docx-two-col > div, td, th, .sig-party-title, p, h2, h3, h4'));
           const scored = [];
+          const infoLineRegex = /[:：]|ông\/bà|công\s+ty|địa\s+chỉ|cccd|cmnd|mã\s+số\s+thuế|số\s+điện\s+thoại|stk|email|ngày\s+sinh/i;
+          const scaleFactor = docH / unscaledH;
 
           nodes.forEach((node) => {
-            // Skip container nodes that have nested block children matched separately
             if (node.tagName === 'TD' && node.querySelector('table')) return;
             const text = (node.innerText || node.textContent || '').replace(/\s+/g, ' ').trim();
-            if (!text || text.length > 95) return;
+            if (!text || text.length > 70) return;
+            // Never mistake party-info lines like "BÊN A : (Ông/bà) TẤT THANH TUẤN" for signature headers
+            if (infoLineRegex.test(text)) return;
 
             const r = node.getBoundingClientRect();
             if (r.width < 10 || r.height < 6) return;
-            const relTop = r.top - wrapRect.top;
             const relBottom = r.bottom - wrapRect.top;
             const relLeft = r.left - wrapRect.left;
-            const yRatio = relTop / docH;
 
-            // Only look in the bottom 55% of multi-paragraph docs (or anywhere for short docs)
-            if (docH > 650 && yRatio < 0.45) return;
-
+            const isTwoColCell = Boolean(node.closest('.docx-two-col') || node.tagName === 'TD' || node.classList.contains('sig-party-title'));
             const parties = extractPartyMatches(text);
             const isNote = SIG_NOTE_REGEX.test(text);
 
+            // For plain paragraphs outside 2-column blocks, require concise header text (no sentences)
+            if (!isTwoColCell && (text.length > 52 || text.includes('.'))) return;
+
+            const gapPx = 14 * scaleFactor;
             if (parties.length >= 2) {
-              // Two party headers on the SAME line (e.g. "BÊN A       BÊN B" separated by tabs)
-              const gapY = Math.min(docH - 92, relBottom + 18);
+              const gapY = Math.min(docH - (defaultHPct / 100) * docH, relBottom + gapPx);
               const yPct = Math.max(0, Math.min(100 - defaultHPct, (gapY / docH) * 100));
               const count = Math.min(parties.length, 3);
               const colW = count === 2 ? 40 : 28;
               const xs = count === 2 ? [6, 54] : [4, 36, 68];
               for (let i = 0; i < count; i++) {
                 scored.push({
-                  priority: 3,
+                  priority: 4,
                   label: parties[i].label,
                   xPct: xs[i],
                   yPct,
@@ -3724,24 +3726,24 @@
                 });
               }
             } else if (parties.length === 1) {
-              const colWPct = Math.min(44, Math.max(30, (r.width / docW) * 100));
+              const colWPct = Math.min(42, Math.max(32, (r.width / docW) * 100 - 4));
               const centerXPct = ((relLeft + r.width / 2) / docW) * 100;
               const xPct = Math.max(3, Math.min(100 - colWPct - 3, centerXPct - colWPct / 2));
-              const gapY = Math.min(docH - 92, relBottom + 22);
+              const gapY = Math.min(docH - (defaultHPct / 100) * docH, relBottom + gapPx);
               const yPct = Math.max(0, Math.min(100 - defaultHPct, (gapY / docH) * 100));
               scored.push({
-                priority: 2,
+                priority: isTwoColCell ? 4 : 2,
                 label: parties[0].label,
                 xPct,
                 yPct,
                 wPct: colWPct,
                 hPct: defaultHPct
               });
-            } else if (isNote) {
-              const colWPct = Math.min(42, Math.max(30, (r.width / docW) * 100));
+            } else if (isNote && isTwoColCell) {
+              const colWPct = Math.min(40, Math.max(30, (r.width / docW) * 100 - 4));
               const centerXPct = ((relLeft + r.width / 2) / docW) * 100;
               const xPct = Math.max(3, Math.min(100 - colWPct - 3, centerXPct - colWPct / 2));
-              const gapY = Math.min(docH - 92, relBottom + 10);
+              const gapY = Math.min(docH - (defaultHPct / 100) * docH, relBottom + 8 * scaleFactor);
               const yPct = Math.max(0, Math.min(100 - defaultHPct, (gapY / docH) * 100));
               scored.push({
                 priority: 1,
@@ -3754,13 +3756,12 @@
             }
           });
 
-          // Prefer higher-priority party header detections over generic "(Ký tên)" notes
-          const highPriority = scored.filter((s) => s.priority >= 2);
-          const pool = highPriority.length > 0 ? highPriority : scored;
-          // If there are multiple matches, prefer those closest to the bottom of the document
-          pool.sort((a, b) => b.yPct - a.yPct);
-          detected = deduplicateDetectedZones(pool, docH).slice(0, 4);
-          detected.sort((a, b) => (Math.abs(a.yPct - b.yPct) < 5 ? a.xPct - b.xPct : a.yPct - b.yPct));
+          // Prefer true 2-column signature headers over standalone paragraphs or notes
+          const topTier = scored.filter((s) => s.priority >= 4);
+          const midTier = scored.filter((s) => s.priority >= 2);
+          const pool = topTier.length > 0 ? topTier : (midTier.length > 0 ? midTier : scored);
+          detected = deduplicateDetectedZones(pool, docH).slice(0, 6);
+          detected.sort((a, b) => (Math.abs(a.yPct - b.yPct) < 2.5 ? a.xPct - b.xPct : a.yPct - b.yPct));
         }
 
         // Strategy 2: PDF text coordinate scan
